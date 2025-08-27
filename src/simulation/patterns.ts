@@ -19,7 +19,7 @@ export const overPatterns: OverPattern[] = [
         id: 'TIGHT_FINISH',
         description: 'A very tight over at the end of the innings.',
         baseWeight: 3,
-        tags: ['death', 'pressure'],
+        tags: ['middle','death', 'pressure'],
         variations: [
             { outcomes: [{ type: 'SINGLE', runs: 1 }, { type: 'SINGLE', runs: 1 }, { type: 'DOT', runs: 0 }, { type: 'SINGLE', runs: 1 }, { type: 'DOUBLE', runs: 2 }, { type: 'DOT', runs: 0 }], contextTags: ['yorkers'] },
         ],
@@ -37,7 +37,7 @@ export const overPatterns: OverPattern[] = [
         id: 'POWERPLAY_ONSLAUGHT',
         description: 'An expensive powerplay over.',
         baseWeight: 9,
-        tags: ['powerplay', 'momentum-swing'],
+        tags: ['middle','powerplay', 'momentum-swing'],
         variations: [
             { outcomes: [{ type: 'FOUR', runs: 4 }, { type: 'FOUR', runs: 4 }, { type: 'DOT', runs: 0 }, { type: 'SIX', runs: 6 }, { type: 'DOT', runs: 0 }, { type: 'SINGLE', runs: 1 }], contextTags: ['attacking_batting'] },
         ],
@@ -55,7 +55,7 @@ export const overPatterns: OverPattern[] = [
         id: 'DEATH_OVERS_WICKET',
         description: 'A wicket falls in the death overs.',
         baseWeight: 7,
-        tags: ['death', 'pressure'],
+        tags: ['middle','death', 'pressure'],
         variations: [
             { outcomes: [{ type: 'SIX', runs: 6 }, { type: 'WICKET', wicketType: 'CAUGHT', runs: 0 }, { type: 'SINGLE', runs: 1 }, { type: 'DOT', runs: 0 }, { type: 'SINGLE', runs: 1 }, { type: 'DOT', runs: 0 }], contextTags: ['slogging_error'] },
         ],
@@ -64,7 +64,7 @@ export const overPatterns: OverPattern[] = [
         id: 'EXPENSIVE_WICKET_OVER',
         description: 'A wicket falls, but the over is still expensive.',
         baseWeight: 4,
-        tags: ['powerplay', 'death', 'momentum-swing'],
+        tags: ['middle','powerplay', 'death', 'momentum-swing'],
         variations: [
             { outcomes: [{ type: 'FOUR', runs: 4 }, { type: 'WICKET', wicketType: 'CAUGHT', runs: 0 }, { type: 'SIX', runs: 6 }, { type: 'DOT', runs: 0 }, { type: 'SINGLE', runs: 1 }, { type: 'DOT', runs: 0 }], contextTags: ['aggressive_batting'] },
         ],
@@ -82,7 +82,7 @@ export const overPatterns: OverPattern[] = [
         id: 'NO_BALL_WICKET',
         description: 'A wicket falls on a no-ball (run-out).',
         baseWeight: 1,
-        tags: ['pressure'],
+        tags: ['middle','pressure'],
         variations: [
             { outcomes: [{ type: 'NO_BALL', runs: 1 }, { type: 'WICKET', wicketType: 'RUN_OUT', runs: 0 }, { type: 'DOT', runs: 0 }, { type: 'SINGLE', runs: 1 }, { type: 'DOT', runs: 0 }, { type: 'FOUR', runs: 4 }], contextTags: ['drama'] },
         ],
@@ -91,7 +91,7 @@ export const overPatterns: OverPattern[] = [
         id: 'HAT_TRICK_BALL',
         description: 'A bowler is on a hat-trick.',
         baseWeight: 0.1,
-        tags: ['pressure', 'momentum-swing'],
+        tags: ['middle','pressure', 'momentum-swing'],
         variations: [
             { outcomes: [{ type: 'WICKET', wicketType: 'BOWLED', runs: 0 }, { type: 'WICKET', wicketType: 'LBW', runs: 0 }, { type: 'WICKET', wicketType: 'CAUGHT', runs: 0 }], contextTags: ['history'] },
         ],
@@ -100,7 +100,7 @@ export const overPatterns: OverPattern[] = [
         id: 'LAST_BALL_THRILLER',
         description: 'The match goes down to the last ball.',
         baseWeight: 1,
-        tags: ['death', 'pressure'],
+        tags: ['middle','death', 'pressure'],
         variations: [
             { outcomes: [{ type: 'SINGLE', runs: 1 }, { type: 'SINGLE', runs: 1 }, { type: 'DOUBLE', runs: 2 }, { type: 'WICKET', wicketType: 'RUN_OUT', runs: 0 }, { type: 'SINGLE', runs: 1 }, { type: 'SIX', runs: 6 }], contextTags: ['clutch'] },
         ],
@@ -111,7 +111,7 @@ export const overPatterns: OverPattern[] = [
         id: 'MAIDEN_OVER',
         description: 'A maiden over with no runs scored.',
         baseWeight: 3,
-        tags: ['pressure', 'middle'],
+        tags: ['middle','pressure', 'middle'],
         variations: [
             { outcomes: [{ type: 'DOT', runs: 0 }, { type: 'DOT', runs: 0 }, { type: 'DOT', runs: 0 }, { type: 'DOT', runs: 0 }, { type: 'DOT', runs: 0 }, { type: 'DOT', runs: 0 }], contextTags: ['tight_bowling'] },
         ],
@@ -120,7 +120,7 @@ export const overPatterns: OverPattern[] = [
         id: 'BOUNDARY_BURST',
         description: 'An over with multiple boundaries.',
         baseWeight: 6,
-        tags: ['powerplay', 'momentum-swing'],
+        tags: ['middle','powerplay', 'momentum-swing'],
         variations: [
             { outcomes: [{ type: 'FOUR', runs: 4 }, { type: 'FOUR', runs: 4 }, { type: 'SINGLE', runs: 1 }, { type: 'FOUR', runs: 4 }, { type: 'DOT', runs: 0 }, { type: 'SINGLE', runs: 1 }], contextTags: ['aggressive_batting'] },
         ],
@@ -138,7 +138,7 @@ export const overPatterns: OverPattern[] = [
         id: 'DEATH_SLOG',
         description: 'A high-scoring over in the death overs.',
         baseWeight: 5,
-        tags: ['death', 'momentum-swing'],
+        tags: ['middle','death', 'momentum-swing'],
         variations: [
             { outcomes: [{ type: 'SIX', runs: 6 }, { type: 'FOUR', runs: 4 }, { type: 'SIX', runs: 6 }, { type: 'DOT', runs: 0 }, { type: 'SINGLE', runs: 1 }, { type: 'DOUBLE', runs: 2 }], contextTags: ['slogging'] },
         ],
@@ -147,7 +147,7 @@ export const overPatterns: OverPattern[] = [
         id: 'WIDE_AND_DOT',
         description: 'An over with a mix of wides and dot balls.',
         baseWeight: 4,
-        tags: ['pressure', 'normal'],
+        tags: ['middle','pressure', 'normal'],
         variations: [
             { outcomes: [{ type: 'WIDE', runs: 1 }, { type: 'DOT', runs: 0 }, { type: 'DOT', runs: 0 }, { type: 'WIDE', runs: 1 }, { type: 'DOT', runs: 0 }, { type: 'SINGLE', runs: 1 }], contextTags: ['erratic_bowling'] },
         ],
@@ -165,7 +165,7 @@ export const overPatterns: OverPattern[] = [
         id: 'EXPENSIVE_POWERPLAY',
         description: 'A very expensive powerplay over with boundaries and extras.',
         baseWeight: 5,
-        tags: ['powerplay', 'momentum-swing'],
+        tags: ['middle','powerplay', 'momentum-swing'],
         variations: [
             { outcomes: [{ type: 'FOUR', runs: 4 }, { type: 'WIDE', runs: 1 }, { type: 'SIX', runs: 6 }, { type: 'FOUR', runs: 4 }, { type: 'DOT', runs: 0 }, { type: 'SINGLE', runs: 1 }], contextTags: ['loose_bowling'] },
         ],
@@ -174,7 +174,7 @@ export const overPatterns: OverPattern[] = [
         id: 'CAUTIOUS_START',
         description: 'A cautious start in the powerplay with minimal risks.',
         baseWeight: 9,
-        tags: ['powerplay', 'normal'],
+        tags: ['middle','powerplay', 'normal'],
         variations: [
             { outcomes: [{ type: 'SINGLE', runs: 1 }, { type: 'DOT', runs: 0 }, { type: 'SINGLE', runs: 1 }, { type: 'SINGLE', runs: 1 }, { type: 'DOT', runs: 0 }, { type: 'SINGLE', runs: 1 }], contextTags: ['defensive_batting'] },
         ],
@@ -192,7 +192,7 @@ export const overPatterns: OverPattern[] = [
         id: 'DEATH_YORKERS',
         description: 'An over dominated by pinpoint yorkers in the death.',
         baseWeight: 6,
-        tags: ['death', 'pressure'],
+        tags: ['middle','death', 'pressure'],
         variations: [
             { outcomes: [{ type: 'DOT', runs: 0 }, { type: 'SINGLE', runs: 1 }, { type: 'DOT', runs: 0 }, { type: 'SINGLE', runs: 1 }, { type: 'DOT', runs: 0 }, { type: 'WICKET', wicketType: 'BOWLED', runs: 0 }], contextTags: ['yorkers'] },
         ],
@@ -210,7 +210,7 @@ export const overPatterns: OverPattern[] = [
         id: 'NO_BALL_BONANZA',
         description: 'An over with multiple no-balls and runs.',
         baseWeight: 3,
-        tags: ['powerplay', 'death'],
+        tags: ['middle','powerplay', 'death'],
         variations: [
             { outcomes: [{ type: 'NO_BALL', runs: 1 }, { type: 'FOUR', runs: 4 }, { type: 'NO_BALL', runs: 1 }, { type: 'SINGLE', runs: 1 }, { type: 'DOT', runs: 0 }, { type: 'SIX', runs: 6 }], contextTags: ['erratic_bowling'] },
         ],
@@ -237,7 +237,7 @@ export const overPatterns: OverPattern[] = [
         id: 'POWERPLAY_STEADY',
         description: 'A balanced powerplay over with cautious batting.',
         baseWeight: 8,
-        tags: ['powerplay', 'normal'],
+        tags: ['middle','powerplay', 'normal'],
         variations: [
             { outcomes: [{ type: 'SINGLE', runs: 1 }, { type: 'DOUBLE', runs: 2 }, { type: 'SINGLE', runs: 1 }, { type: 'DOT', runs: 0 }, { type: 'SINGLE', runs: 1 }, { type: 'DOT', runs: 0 }], contextTags: ['cautious_batting'] },
         ],
@@ -255,7 +255,7 @@ export const overPatterns: OverPattern[] = [
         id: 'DEATH_EXTRAVAGANZA',
         description: 'A very expensive over in the death with big hits.',
         baseWeight: 4,
-        tags: ['death', 'momentum-swing'],
+        tags: ['middle','death', 'momentum-swing'],
         variations: [
             { outcomes: [{ type: 'SIX', runs: 6 }, { type: 'SIX', runs: 6 }, { type: 'FOUR', runs: 4 }, { type: 'SINGLE', runs: 1 }, { type: 'SIX', runs: 6 }, { type: 'DOT', runs: 0 }], contextTags: ['slogging'] },
         ],
@@ -273,7 +273,7 @@ export const overPatterns: OverPattern[] = [
         id: 'BOUNDARY_AND_WICKET',
         description: 'A boundary followed by a wicket in the same over.',
         baseWeight: 5,
-        tags: ['powerplay', 'momentum-swing'],
+        tags: ['middle','powerplay', 'momentum-swing'],
         variations: [
             { outcomes: [{ type: 'FOUR', runs: 4 }, { type: 'WICKET', wicketType: 'CAUGHT', runs: 0 }, { type: 'SINGLE', runs: 1 }, { type: 'DOT', runs: 0 }, { type: 'SINGLE', runs: 1 }, { type: 'DOT', runs: 0 }], contextTags: ['mixed_momentum'] },
         ],
@@ -291,7 +291,7 @@ export const overPatterns: OverPattern[] = [
         id: 'POWERPLAY_WICKET',
         description: 'A wicket falls early in the powerplay.',
         baseWeight: 6,
-        tags: ['powerplay', 'momentum-swing'],
+        tags: ['middle','powerplay', 'momentum-swing'],
         variations: [
             { outcomes: [{ type: 'WICKET', wicketType: 'BOWLED', runs: 0 }, { type: 'SINGLE', runs: 1 }, { type: 'DOT', runs: 0 }, { type: 'SINGLE', runs: 1 }, { type: 'DOT', runs: 0 }, { type: 'SINGLE', runs: 1 }], contextTags: ['early_breakthrough'] },
         ],
@@ -309,7 +309,7 @@ export const overPatterns: OverPattern[] = [
         id: 'WIDE_BONANZA',
         description: 'An over with multiple wides and runs.',
         baseWeight: 3,
-        tags: ['powerplay', 'death'],
+        tags: ['middle','powerplay', 'death'],
         variations: [
             { outcomes: [{ type: 'WIDE', runs: 1 }, { type: 'WIDE', runs: 1 }, { type: 'SINGLE', runs: 1 }, { type: 'FOUR', runs: 4 }, { type: 'DOT', runs: 0 }, { type: 'SINGLE', runs: 1 }], contextTags: ['erratic_bowling'] },
         ],
@@ -327,7 +327,7 @@ export const overPatterns: OverPattern[] = [
         id: 'DEATH_TIGHT',
         description: 'A tight over in the death with minimal runs.',
         baseWeight: 5,
-        tags: ['death', 'pressure'],
+        tags: ['middle','death', 'pressure'],
         variations: [
             { outcomes: [{ type: 'SINGLE', runs: 1 }, { type: 'DOT', runs: 0 }, { type: 'SINGLE', runs: 1 }, { type: 'DOT', runs: 0 }, { type: 'SINGLE', runs: 1 }, { type: 'DOT', runs: 0 }], contextTags: ['yorkers'] },
         ],
@@ -345,7 +345,7 @@ export const overPatterns: OverPattern[] = [
         id: 'POWERPLAY_EXTRAS',
         description: 'An over with multiple extras in the powerplay.',
         baseWeight: 4,
-        tags: ['powerplay'],
+        tags: ['middle','powerplay'],
         variations: [
             { outcomes: [{ type: 'WIDE', runs: 1 }, { type: 'NO_BALL', runs: 1 }, { type: 'SINGLE', runs: 1 }, { type: 'DOT' }, { type: 'WIDE', runs: 1 }, { type: 'SINGLE', runs: 1 }], contextTags: ['erratic_bowling'] },
         ],
@@ -363,7 +363,7 @@ export const overPatterns: OverPattern[] = [
         id: 'DEATH_BOUNCER',
         description: 'A bouncer-heavy over in the death.',
         baseWeight: 4,
-        tags: ['death', 'pressure'],
+        tags: ['middle','death', 'pressure'],
         variations: [
             { outcomes: [{ type: 'DOT', runs: 0 }, { type: 'SINGLE', runs: 1 }, { type: 'DOT', runs: 0 }, { type: 'WICKET', wicketType: 'CAUGHT', runs: 0 }, { type: 'SINGLE', runs: 1 }, { type: 'DOT', runs: 0 }], contextTags: ['bouncer_tactic'] },
         ],
@@ -381,7 +381,7 @@ export const overPatterns: OverPattern[] = [
         id: 'POWERPLAY_SIX',
         description: 'A powerplay over with a big six.',
         baseWeight: 6,
-        tags: ['powerplay', 'momentum-swing'],
+        tags: ['middle','powerplay', 'momentum-swing'],
         variations: [
             { outcomes: [{ type: 'SIX', runs: 6 }, { type: 'SINGLE', runs: 1 }, { type: 'DOT', runs: 0 }, { type: 'SINGLE', runs: 1 }, { type: 'FOUR', runs: 4 }, { type: 'DOT', runs: 0 }], contextTags: ['attacking_batting'] },
         ],
@@ -399,7 +399,7 @@ export const overPatterns: OverPattern[] = [
         id: 'DEATH_MISFIELD',
         description: 'A misfield leads to extra runs in the death overs.',
         baseWeight: 4,
-        tags: ['death', 'momentum-swing'],
+        tags: ['middle','death', 'momentum-swing'],
         variations: [
             { outcomes: [{ type: 'FOUR', runs: 4 }, { type: 'SINGLE', runs: 1 }, { type: 'FOUR', runs: 4 }, { type: 'DOT', runs: 0 }, { type: 'SINGLE', runs: 1 }, { type: 'SIX', runs: 6 }], contextTags: ['fielding_error'] },
         ],
@@ -417,7 +417,7 @@ export const overPatterns: OverPattern[] = [
         id: 'POWERPLAY_TIGHT',
         description: 'A tight powerplay over with minimal scoring.',
         baseWeight: 7,
-        tags: ['powerplay', 'pressure'],
+        tags: ['middle','powerplay', 'pressure'],
         variations: [
             { outcomes: [{ type: 'SINGLE', runs: 1 }, { type: 'DOT', runs: 0 }, { type: 'SINGLE', runs: 1 }, { type: 'DOT', runs: 0 }, { type: 'DOT', runs: 0 }, { type: 'SINGLE', runs: 1 }], contextTags: ['tight_bowling'] },
         ],
@@ -444,7 +444,7 @@ export const overPatterns: OverPattern[] = [
         id: 'DEATH_SLOW_BALL',
         description: 'A slower ball deceives the batsman in the death.',
         baseWeight: 5,
-        tags: ['death', 'momentum-swing'],
+        tags: ['middle','death', 'momentum-swing'],
         variations: [
             { outcomes: [{ type: 'DOT', runs: 0 }, { type: 'SINGLE', runs: 1 }, { type: 'WICKET', wicketType: 'CAUGHT', runs: 0 }, { type: 'SINGLE', runs: 1 }, { type: 'DOT', runs: 0 }, { type: 'SINGLE', runs: 1 }], contextTags: ['slower_ball'] },
         ],
@@ -453,7 +453,7 @@ export const overPatterns: OverPattern[] = [
         id: 'POWERPLAY_DOT_HEAVY',
         description: 'A powerplay over with many dot balls.',
         baseWeight: 6,
-        tags: ['powerplay', 'pressure'],
+        tags: ['middle','powerplay', 'pressure'],
         variations: [
             { outcomes: [{ type: 'DOT', runs: 0 }, { type: 'DOT', runs: 0 }, { type: 'SINGLE', runs: 1 }, { type: 'DOT', runs: 0 }, { type: 'DOT', runs: 0 }, { type: 'SINGLE', runs: 1 }], contextTags: ['tight_bowling'] },
         ],
@@ -471,7 +471,7 @@ export const overPatterns: OverPattern[] = [
         id: 'DEATH_WIDE_WICKET',
         description: 'A wide followed by a wicket in the death overs.',
         baseWeight: 4,
-        tags: ['death', 'pressure'],
+        tags: ['middle','death', 'pressure'],
         variations: [
             { outcomes: [{ type: 'WIDE', runs: 1 }, { type: 'WICKET', wicketType: 'CAUGHT', runs: 0 }, { type: 'SINGLE', runs: 1 }, { type: 'DOT', runs: 0 }, { type: 'SINGLE', runs: 1 }, { type: 'DOT', runs: 0 }], contextTags: ['erratic_bowling'] },
         ],
@@ -489,7 +489,7 @@ export const overPatterns: OverPattern[] = [
         id: 'POWERPLAY_MISFIELD',
         description: 'A misfield leads to extra runs in the powerplay.',
         baseWeight: 5,
-        tags: ['powerplay', 'momentum-swing'],
+        tags: ['middle','powerplay', 'momentum-swing'],
         variations: [
             { outcomes: [{ type: 'FOUR', runs: 4 }, { type: 'SINGLE', runs: 1 }, { type: 'FOUR', runs: 4 }, { type: 'DOT', runs: 0 }, { type: 'SINGLE', runs: 1 }, { type: 'SINGLE', runs: 1 }], contextTags: ['fielding_error'] },
         ],
@@ -507,7 +507,7 @@ export const overPatterns: OverPattern[] = [
         id: 'DEATH_SIX_WICKET',
         description: 'A six followed by a wicket in the death overs.',
         baseWeight: 5,
-        tags: ['death', 'momentum-swing'],
+        tags: ['middle','death', 'momentum-swing'],
         variations: [
             { outcomes: [{ type: 'SIX', runs: 6 }, { type: 'WICKET', wicketType: 'CAUGHT', runs: 0 }, { type: 'SINGLE', runs: 1 }, { type: 'DOT', runs: 0 }, { type: 'SINGLE', runs: 1 }, { type: 'DOT', runs: 0 }], contextTags: ['mixed_momentum'] },
         ],
@@ -525,7 +525,7 @@ export const overPatterns: OverPattern[] = [
         id: 'POWERPLAY_SLOW_START',
         description: 'A slow start in the powerplay with cautious play.',
         baseWeight: 7,
-        tags: ['powerplay', 'normal'],
+        tags: ['middle','powerplay', 'normal'],
         variations: [
             { outcomes: [{ type: 'SINGLE', runs: 1 }, { type: 'DOT', runs: 0 }, { type: 'SINGLE', runs: 1 }, { type: 'DOT', runs: 0 }, { type: 'SINGLE', runs: 1 }, { type: 'DOT', runs: 0 }], contextTags: ['cautious_batting'] },
         ],
@@ -543,7 +543,7 @@ export const overPatterns: OverPattern[] = [
         id: 'DEATH_EXTRAS',
         description: 'An over with extras in the death overs.',
         baseWeight: 4,
-        tags: ['death'],
+        tags: ['middle','death'],
         variations: [
             { outcomes: [{ type: 'WIDE', runs: 1 }, { type: 'SINGLE', runs: 1 }, { type: 'NO_BALL', runs: 1 }, { type: 'SINGLE', runs: 1 }, { type: 'DOT', runs: 0 }, { type: 'SINGLE', runs: 1 }], contextTags: ['erratic_bowling'] },
         ],
@@ -561,7 +561,7 @@ export const overPatterns: OverPattern[] = [
         id: 'POWERPLAY_SIX_BURST',
         description: 'A powerplay over with multiple sixes.',
         baseWeight: 4,
-        tags: ['powerplay', 'momentum-swing'],
+        tags: ['middle','powerplay', 'momentum-swing'],
         variations: [
             { outcomes: [{ type: 'SIX', runs: 6 }, { type: 'SIX', runs: 6 }, { type: 'SINGLE', runs: 1 }, { type: 'DOT', runs: 0 }, { type: 'SINGLE', runs: 1 }, { type: 'FOUR', runs: 4 }], contextTags: ['attacking_batting'] },
         ],

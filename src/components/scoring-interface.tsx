@@ -1,8 +1,8 @@
 "use client"
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from 'react';
 import type { Match, BallEvent, Team, BallDetails, GenerateMatchCommentaryInput, FielderPlacement } from "@/types"
-import { processBall, undoLastBall, updateFieldPlacements, getMatchSituation, getPowerplayOvers } from "@/lib/cricket-logic"
+import { createMatch, processBall, undoLastBall, updateFieldPlacements, getMatchSituation, getPowerplayOvers, handleRainInterruption, selectNextBatsman } from "@/lib/cricket-logic"
 import { generateMatchCommentary } from "@/ai/flows/generate-match-commentary";
 import { Button } from "../components/ui/button"
 import { BallOutcome } from "@/simulation/types";
@@ -15,11 +15,11 @@ import { Separator } from "./ui/separator"
 import CommentaryGenerator from "./commentary-generator"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "./ui/alert-dialog"
 import { useToast } from "@/hooks/use-toast"
-import { Undo, Flame, PlusCircle, Users, Bot, ChevronsRight, Target } from "lucide-react"
+import { Undo, Flame, PlusCircle, Users, Bot, ChevronsRight, Target, RefreshCw } from "lucide-react"
 import ManagePlayersDialog from "./manage-players-dialog";
 import { Label } from "./ui/label";
 import { Slider } from "./ui/slider";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from "./ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose, DialogDescription } from "./ui/dialog";
 import FieldEditor from "./field-editor"; // Assuming you'll create this component
 
 
@@ -41,6 +41,7 @@ export default function ScoringInterface({ match, setMatch, endMatch }: ScoringI
   const [wicketTaker, setWicketTaker] = useState<{type: string, fielderId: number | null}>({type: '', fielderId: null});
   const [isFieldEditorOpen, setIsFieldEditorOpen] = useState(false);
   const [aiAggression, setAiAggression] = useState(1.0);
+  const [showNextBatsmanSelector, setShowNextBatsmanSelector] = useState(false);
 
   const currentInnings = match.innings[match.currentInnings - 1]
   const battingTeam = currentInnings.battingTeam
@@ -68,6 +69,37 @@ export default function ScoringInterface({ match, setMatch, endMatch }: ScoringI
 
     const newMatchState = processBall(match, { event, runs, extras, wicketType, fielderId });
     if(newMatchState) {
+        // Check if we need to select next batsman after wicket
+        if (event === 'w' && newMatchState.innings[newMatchState.currentInnings - 1].batsmanOnStrike === -1) {
+            setShowNextBatsmanSelector(true);
+        }
+        
+        // Check for rain interruption after manual ball scoring
+        if (newMatchState.rainSimulation?.willRain) {
+          const currentOver = Math.floor(newMatchState.innings[newMatchState.currentInnings - 1].overs);
+          const currentInningsNumber = newMatchState.currentInnings;
+          
+          // Check if rain should interrupt now
+          if (currentOver >= (newMatchState.rainSimulation.interruptionOver || 0) && 
+              currentInningsNumber === newMatchState.rainSimulation.interruptionInnings) {
+            
+            // Apply rain interruption
+            const rainInterruptedMatch = handleRainInterruption(newMatchState, currentOver, currentInningsNumber);
+            
+            // Show rain notification
+            if (rainInterruptedMatch.rainSimulation?.rainMessage) {
+              toast({
+                title: "🌧️ Rain Interruption!",
+                description: rainInterruptedMatch.rainSimulation.rainMessage,
+                duration: 5000,
+              });
+            }
+            
+            setMatch(rainInterruptedMatch);
+            return;
+          }
+        }
+        
         setMatch(newMatchState);
     }
   }
@@ -81,6 +113,17 @@ export default function ScoringInterface({ match, setMatch, endMatch }: ScoringI
         toast({ variant: "destructive", title: "Undo Failed", description: "No events to undo." });
     }
   }
+
+  const resetMatch = () => {
+    const newMatch = createMatch(match.teams as [Team, Team], {
+      teamNames: [match.teams[0].name, match.teams[1].name],
+      oversPerInnings: match.oversPerInnings,
+      toss: match.toss,
+      matchType: match.matchType,
+    });
+    setMatch(newMatch);
+    toast({ title: "Match Reset", description: "The match has been reset to its initial state." });
+  };
 
   const handleBowlerChange = (bowlerId: number) => {
     const newMatch = JSON.parse(JSON.stringify(match));
@@ -99,6 +142,17 @@ export default function ScoringInterface({ match, setMatch, endMatch }: ScoringI
 
     newCurrentInnings.currentBowler = bowlerId;
     setMatch(newMatch);
+  }
+
+  const handleNextBatsmanSelection = (batsmanId: number) => {
+    const newMatchState = selectNextBatsman(match, batsmanId);
+    if (newMatchState) {
+      setMatch(newMatchState);
+      setShowNextBatsmanSelector(false);
+      toast({ title: "Next Batsman Selected", description: "The next batsman has been set." });
+    } else {
+      toast({ variant: "destructive", title: "Selection Failed", description: "Unable to select this batsman." });
+    }
   }
 
   const getMatchSummaryForAI = (matchState: Match): string => {
@@ -177,7 +231,7 @@ export default function ScoringInterface({ match, setMatch, endMatch }: ScoringI
       const result = await response.json();
 
       toast({
-        title: `Simulation Complete (${result.debug.pattern || result.debug.flow})`,
+        // title: `Simulation Complete (${result.debug.pattern || result.debug.flow})`,
         description: `Strategy: ${result.cost > 0 ? 'AI' : 'Rule-Based'}. Cost: $${result.cost.toFixed(4)}`,
       });
 
@@ -191,11 +245,44 @@ export default function ScoringInterface({ match, setMatch, endMatch }: ScoringI
 
         if (processedMatchState) {
           matchState = processedMatchState;
+          // If a wicket fell and next batsman is required, prompt and pause the over processing
+          const innings = matchState.innings[matchState.currentInnings - 1];
+          if (ballDetails.event === 'w' && innings.batsmanOnStrike === -1) {
+            setMatch(matchState);
+            setShowNextBatsmanSelector(true);
+            break; // wait for user to select next batsman
+          }
+          
+          // Check for rain interruption after each ball
+          if (matchState.rainSimulation?.willRain) {
+            const currentOver = Math.floor(matchState.innings[matchState.currentInnings - 1].overs);
+            const currentInningsNumber = matchState.currentInnings;
+            
+            // Check if rain should interrupt now
+            if (currentOver >= (matchState.rainSimulation.interruptionOver || 0) && 
+                currentInningsNumber === matchState.rainSimulation.interruptionInnings) {
+              
+              // Apply rain interruption
+              const rainInterruptedMatch = handleRainInterruption(matchState, currentOver, currentInningsNumber);
+              matchState = rainInterruptedMatch;
+              
+              // Show rain notification
+              if (rainInterruptedMatch.rainSimulation?.rainMessage) {
+                toast({
+                  title: "🌧️ Rain Interruption!",
+                  description: rainInterruptedMatch.rainSimulation.rainMessage,
+                  duration: 5000,
+                });
+              }
+            }
+          }
+          
           setMatch(matchState);
 
           if (matchState.status !== 'finished') {
             const ballNum = `${matchState.innings[matchState.currentInnings - 1].overs}.${matchState.innings[matchState.currentInnings - 1].ballsThisOver}`;
-            await handleGenerateCommentary(matchState, ballDetails, ballNum);
+            //await handleGenerateCommentary(matchState, ballDetails, ballNum);
+            await new Promise(resolve => setTimeout(resolve, 500));
           }
         } else {
           break; // Stop processing if match state is invalid
@@ -369,6 +456,41 @@ export default function ScoringInterface({ match, setMatch, endMatch }: ScoringI
                   </DialogContent>
               </Dialog>
 
+              {/* Next Batsman Selection Dialog */}
+              <Dialog open={showNextBatsmanSelector} onOpenChange={setShowNextBatsmanSelector}>
+                  <DialogContent className="sm:max-w-[500px]">
+                      <DialogHeader>
+                          <DialogTitle>Select Next Batsman</DialogTitle>
+                          <DialogDescription>
+                              A wicket has fallen. Please select the next batsman to come in.
+                          </DialogDescription>
+                      </DialogHeader>
+                      <div className="space-y-3 max-h-96 overflow-y-auto">
+                          {battingTeam.players
+                              .filter((p: Player) => 
+                                  p.batting.status === 'not out' && 
+                                  p.id !== currentInnings.batsmanNonStrike &&
+                                  (!p.isSubstitute || p.isImpactPlayer)
+                              )
+                              .map((player: Player) => (
+                                  <Button
+                                      key={player.id}
+                                      onClick={() => handleNextBatsmanSelection(player.id)}
+                                      variant="outline"
+                                      className="w-full justify-start h-auto p-3"
+                                  >
+                                      <div className="text-left">
+                                          <div className="font-semibold">{player.name}</div>
+                                          <div className="text-sm text-muted-foreground">
+                                              {player.role || 'Player'} • Rating: {player.rating || 'N/A'}
+                                          </div>
+                                      </div>
+                                  </Button>
+                              ))}
+                      </div>
+                  </DialogContent>
+              </Dialog>
+
              <div className="flex gap-3">
                 <Button onClick={handleUndo} className="w-full" variant="ghost" disabled={isSimulating}><Undo className="mr-2"/> Undo</Button>
                 <AlertDialog>
@@ -384,10 +506,11 @@ export default function ScoringInterface({ match, setMatch, endMatch }: ScoringI
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                       <AlertDialogCancel>Cancel</AlertDialogCancel>
-                      <AlertDialogAction onClick={endMatch}>End Match</AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
+                    <AlertDialogAction onClick={endMatch}>End Match</AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+              <Button onClick={resetMatch} className="w-full" variant="outline" disabled={isSimulating}><RefreshCw className="mr-2"/> Reset Match</Button>
              </div>
                <div className="flex gap-3">
                   <Button onClick={() => setIsManagePlayersOpen(true)} className="w-full" variant="outline" disabled={isSimulating}><Users className="mr-2"/> Manage Players</Button>

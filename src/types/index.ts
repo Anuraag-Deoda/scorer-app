@@ -62,6 +62,16 @@ export interface Team {
   name: string;
   players: Player[];
   impactPlayerUsed?: boolean;
+  points?: number;
+  matchesPlayed?: number;
+  matchesWon?: number;
+  matchesLost?: number;
+  matchesTied?: number;
+  netRunRate?: number;
+  runsScored?: number;
+  runsConceded?: number;
+  oversFaced?: number;
+  oversBowled?: number;
 }
 
 export interface FielderPlacement {
@@ -117,6 +127,9 @@ export interface Innings {
 
 export interface Match {
   id: string;
+  tournamentId?: string;
+  winnerTeamId?: number;
+  loserTeamId?: number;
   teams: [Team, Team];
   oversPerInnings: number;
   toss: {
@@ -137,6 +150,17 @@ export interface Match {
     prashantIds: number[];
     harshalIds: number[];
   };
+  rainSimulation?: {
+    probability: number; // Rain probability percentage (0-100)
+    willRain: boolean; // Whether rain will occur based on probability
+    interruptionOver?: number; // At which over rain will interrupt (random)
+    interruptionInnings?: 1 | 2; // Which innings will be affected
+    originalTarget?: number; // Original target for DLS calculation
+    originalOvers?: number; // Original overs for DLS calculation
+    dlsTarget?: number; // Revised target after rain
+    dlsOvers?: number; // Revised overs after rain
+    rainMessage?: string; // Message about rain interruption
+  };
 }
 
 export type BallEvent = 'run' | 'w' | 'wd' | 'nb' | 'lb' | 'b';
@@ -154,6 +178,7 @@ export interface MatchSettings {
     prashantIds: number[];
     harshalIds: number[];
   };
+  rainProbability?: number; // Rain probability percentage (0-100)
 }
 
 export interface BallDetails {
@@ -172,6 +197,8 @@ export interface MatchSituation {
   target?: number;
   runsNeeded?: number;
   ballsRemaining?: number;
+  requiredRunRate?: number;
+  currentRunRate?: number;
   isChasing: boolean;
 }
 
@@ -234,3 +261,114 @@ export const SimulateBallOutputSchema = z.object({
     fielderId: z.number().int().optional().describe("If the dismissal involved a fielder (Caught, Run Out), their player ID."),
 });
 export type SimulateBallOutput = z.infer<typeof SimulateBallOutputSchema>;
+
+export interface PlayerStats {
+  playerId: number;
+  playerName: string;
+  teamId: number;
+  teamName: string;
+  matches: number;
+  runs: number;
+  ballsFaced: number;
+  fours: number;
+  sixes: number;
+  wickets: number;
+  ballsBowled: number;
+  runsConceded: number;
+  maidens: number;
+  average: number;
+  strikeRate: number;
+  economyRate: number;
+  bestBowling?: string;
+  bestBatting?: number;
+}
+
+export interface TournamentTeam {
+  id: number;
+  name: string;
+  logo?: string; // Team logo URL (SVG or PNG)
+  homeGround?: string;
+  players: number[]; // Array of player IDs
+  // Auction-related selections
+  captainId?: number; // Optional captain retained before auction
+  retainedPlayerIds?: number[]; // Optional list of other retained players (besides captain)
+  points: number;
+  matchesPlayed: number;
+  matchesWon: number;
+  matchesLost: number;
+  matchesTied: number;
+  netRunRate: number;
+  runsScored: number;
+  runsConceded: number;
+  oversFaced: number;
+  oversBowled: number;
+}
+
+export interface TournamentMatch {
+  id: string;
+  tournamentId: string;
+  team1Id: number;
+  team2Id: number;
+  team1Name: string;
+  team2Name: string;
+  matchNumber: number;
+  round: 'group' | 'final' | 'qualifier1' | 'eliminator' | 'qualifier2';
+  status: 'pending' | 'inprogress' | 'finished' | 'paused';
+  venue?: string; // team home ground or Neutral
+  result?: string;
+  winnerTeamId?: number;
+  loserTeamId?: number;
+  matchData?: Match; // Full match data for statistics
+  scheduledDate?: Date;
+  completedDate?: Date;
+}
+
+export interface TournamentAwards {
+  playerOfSeriesId?: number;
+  playerOfSeriesName?: string;
+  bestPartnership?: {
+    player1Id: number;
+    player1Name: string;
+    player2Id: number;
+    player2Name: string;
+    teamId: number;
+    teamName: string;
+    runs: number;
+    matchId: string;
+    matchNumber: number;
+  };
+  categories?: {
+    orangeCapTop5?: number[]; // playerIds by runs
+    purpleCapTop5?: number[]; // playerIds by wickets
+    bestStrikeRateTop5?: number[];
+    bestEconomyTop5?: number[];
+    bestAvgBatTop5?: number[]; // by runs per match
+    bestAvgBowlTop5?: number[]; // by wickets per match
+    explosiveTop5?: number[];
+  };
+}
+
+export type TournamentType = 'round-robin-3' | 'round-robin-2' | 'round-robin-1' | 'knockout' | 'ipl-style';
+
+export interface Tournament {
+  id: string;
+  name: string;
+  description?: string;
+  numberOfTeams: number;
+  teams: TournamentTeam[];
+  matches: TournamentMatch[];
+  status: 'draft' | 'active' | 'completed' | 'auction';
+  startDate?: Date;
+  endDate?: Date;
+  createdDate: Date;
+  updatedDate: Date;
+  settings: {
+    tournamentType: TournamentType;
+    oversPerInnings: number;
+    matchType: MatchType;
+    groupStageRounds: number; // How many times teams play each other
+    topTeamsAdvance: number; // How many teams advance to finals
+  };
+  awards?: TournamentAwards;
+  useAuction?: boolean; // Flag to indicate if tournament uses auction system
+}

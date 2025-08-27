@@ -2,7 +2,8 @@ import type { Match, MatchSettings, Innings, Team, Player, Ball, BallDetails, Fi
 import { PlayerRole as PlayerRoleEnum, BowlingStyle as BowlingStyleEnum, MatchType } from '@/types';
 
 const MAX_PLAYERS = 11;
-const SQUAD_SIZE = 15;
+const SQUAD_SIZE = 13;
+const MAX_Squad_Size = 15; // Maximum squad size for a team
 const SAVED_TEAMS_KEY = 'cricket-clash-saved-teams';
 
 function createPlayer(id: number, name: string, rating: number, role?: PlayerRole, bowlingStyle?: BowlingStyle): Player {
@@ -54,53 +55,26 @@ function createInnings(battingTeam: Team, bowlingTeam: Team): Innings {
   };
 }
 
-export function createMatch(settings: MatchSettings, allPlayers: Player[]): Match {
-  let savedTeams: Record<string, Player[]> = {};
-  try {
-      const savedTeamsData = localStorage.getItem(SAVED_TEAMS_KEY);
-      if (savedTeamsData) {
-          savedTeams = JSON.parse(savedTeamsData);
-      }
-  } catch (e) {
-      console.error("Could not load saved teams", e);
+export function createMatch(teams: [Team, Team], settings: MatchSettings): Match {
+  // Validate teams
+  if (teams.length !== 2) {
+    throw new Error('Match must have exactly 2 teams');
   }
 
-  const getTeamPlayers = (name: string): Player[] => {
-      if (savedTeams[name]) {
-          // When loading from saved teams, ensure role and bowlingStyle are carried over
-          return savedTeams[name].map(p => createPlayer(p.id, p.name, p.rating ?? 75, p.role, p.bowlingStyle));
-      }
-      const shuffledPlayers = [...allPlayers].sort(() => 0.5 - Math.random());
-      // Assign default roles/bowling styles or handle appropriately
-      return shuffledPlayers.slice(0, SQUAD_SIZE).map((p, index) => {
-        let role = PlayerRoleEnum.Batsman; // Default role
-        let bowlingStyle: BowlingStyle | undefined = undefined;
-
-        // Simple assignment for demonstration - replace with more sophisticated logic
-        if (index === 0) role = PlayerRoleEnum.WicketKeeper; // Assume first player is WK
-        else if (index >= 7) { // Assume players 8-11 are bowlers/allrounders
-            role = Math.random() > 0.5 ? PlayerRoleEnum.Bowler : PlayerRoleEnum.AllRounder;
-            // Assign a random bowling style for bowlers/allrounders
-            const styles = Object.values(BowlingStyleEnum);
-            bowlingStyle = styles[Math.floor(Math.random() * styles.length)];
-        }
-
-        return createPlayer(p.id, p.name, p.rating ?? 75, role, bowlingStyle);
-      });
-  };
-  
-  const team1Players = getTeamPlayers(settings.teamNames[0]);
-  const team2Players = getTeamPlayers(settings.teamNames[1]);
-
-  const teams: [Team, Team] = [
-    createTeam(0, settings.teamNames[0], team1Players),
-    createTeam(1, settings.teamNames[1], team2Players),
-  ];
-  
+  // Ensure all teams have at least MAX_PLAYERS (11) players for a match
   teams.forEach(team => {
-      for (let i = MAX_PLAYERS; i < SQUAD_SIZE; i++) {
-          if(team.players[i]) team.players[i].isSubstitute = true;
+    if (team.players.length < MAX_PLAYERS) {
+      throw new Error(`Team ${team.name} must have at least ${MAX_PLAYERS} players to start a match`);
+    }
+  });
+
+  // Set substitutes for teams with more than MAX_PLAYERS
+  teams.forEach(team => {
+    if (team.players.length > MAX_PLAYERS) {
+      for (let i = MAX_PLAYERS; i < team.players.length; i++) {
+        team.players[i].isSubstitute = true;
       }
+    }
   });
 
   const battingFirstTeam = settings.toss.winner === teams[0].name
@@ -111,6 +85,30 @@ export function createMatch(settings: MatchSettings, allPlayers: Player[]): Matc
 
   const innings = createInnings(battingFirstTeam, bowlingFirstTeam);
 
+  // Rain simulation logic
+  let rainSimulation: Match['rainSimulation'] | undefined;
+  if (settings.rainProbability && settings.rainProbability > 0) {
+    const willRain = Math.random() * 100 < settings.rainProbability;
+    
+    if (willRain) {
+      // Determine which innings will be affected (1st or 2nd)
+      const interruptionInnings = Math.random() < 0.6 ? 1 : 2; // 60% chance 1st innings, 40% 2nd innings
+      
+      // Determine at which over rain will interrupt (random between 20% and 80% of innings)
+      const minOver = Math.max(1, Math.floor(settings.oversPerInnings * 0.2));
+      const maxOver = Math.floor(settings.oversPerInnings * 0.8);
+      const interruptionOver = Math.floor(Math.random() * (maxOver - minOver + 1)) + minOver;
+      
+      rainSimulation = {
+        probability: settings.rainProbability,
+        willRain: true,
+        interruptionOver,
+        interruptionInnings,
+        originalOvers: settings.oversPerInnings,
+      };
+    }
+  }
+
   return {
     id: `match_${Date.now()}`,
     teams,
@@ -120,6 +118,7 @@ export function createMatch(settings: MatchSettings, allPlayers: Player[]): Matc
     currentInnings: 1,
     status: 'inprogress',
     matchType: settings.matchType,
+    rainSimulation,
   };
 }
 
@@ -341,16 +340,12 @@ function updateStats(match: Match, ball: BallDetails): Match {
             
             const playingXI = battingTeam.players.filter((p: Player) => !p.isSubstitute || p.isImpactPlayer);
             if (currentInnings.wickets < playingXI.length - 1) {
-                let nextBatsman = battingTeam.players.find((p: Player) => p.batting.status === 'not out' && p.id !== currentInnings.batsmanNonStrike && (!p.isSubstitute || p.isImpactPlayer));
-               
-                if(nextBatsman) {
-                    currentInnings.batsmanOnStrike = nextBatsman.id
-                } else {
-                    currentInnings.batsmanOnStrike = -1;
-                }
-
+                // Don't automatically select next batsman - let user choose
+                currentInnings.batsmanOnStrike = -1; // Indicates need for manual selection
+                
+                // Keep the current partnership but mark it as needing a new batsman
                 currentInnings.currentPartnership = {
-                     batsman1: currentInnings.batsmanOnStrike, 
+                     batsman1: -1, // Will be set when next batsman is selected
                      batsman2: currentInnings.batsmanNonStrike, 
                      runs: 0,
                      balls: 0 
@@ -371,8 +366,10 @@ function updateStats(match: Match, ball: BallDetails): Match {
         currentInnings.overs++;
         currentInnings.ballsThisOver = 0;
         
-        // Change strike
-        [currentInnings.batsmanOnStrike, currentInnings.batsmanNonStrike] = [currentInnings.batsmanNonStrike, currentInnings.batsmanOnStrike];
+        // Change strike only if a wicket hasn't just fallen
+        if (currentInnings.batsmanOnStrike !== -1) {
+            [currentInnings.batsmanOnStrike, currentInnings.batsmanNonStrike] = [currentInnings.batsmanNonStrike, currentInnings.batsmanOnStrike];
+        }
         
         // Check for maiden
         const overTimeline = currentInnings.timeline.slice(currentInnings.timeline.length - 5);
@@ -508,62 +505,170 @@ export function processBall(match: Match, ball: BallDetails): Match | null {
 }
 
 export function undoLastBall(match: Match): Match | null {
-    const originalMatchState = JSON.parse(JSON.stringify(match));
-    if (originalMatchState.innings[0].timeline.length === 0 && originalMatchState.innings.length === 1) return null;
+    const newMatch = JSON.parse(JSON.stringify(match));
+    let currentInnings = newMatch.innings[newMatch.currentInnings - 1];
 
-    let replayedMatch = createMatch(
-        {
-            teamNames: [match.teams[0].name, match.teams[1].name],
-            oversPerInnings: match.oversPerInnings,
-            toss: match.toss,
-            matchType: match.matchType,
-        },
-        match.teams.flatMap(t => t.players)
-    );
-    
-    replayedMatch.teams = JSON.parse(JSON.stringify(match.teams));
-    
-    const allBalls = originalMatchState.innings.flatMap((i: Innings) => i.timeline);
-    allBalls.pop();
-
-    if (allBalls.length === 0) {
-       const battingFirstTeam = match.toss.winner === match.teams[0].name
-        ? (match.toss.decision === 'bat' ? match.teams[0] : match.teams[1])
-        : (match.toss.decision === 'bat' ? match.teams[1] : match.teams[0]);
-  
-      const bowlingFirstTeam = battingFirstTeam.id === match.teams[0].id ? match.teams[1] : match.teams[0];
-      replayedMatch.innings = [createInnings(battingFirstTeam, bowlingFirstTeam)];
-      return replayedMatch;
+    if (currentInnings.timeline.length === 0) {
+        if (newMatch.currentInnings > 1) {
+            newMatch.innings.pop();
+            newMatch.currentInnings = 1;
+            currentInnings = newMatch.innings[0];
+        } else {
+            return null; // No balls to undo in the first innings
+        }
     }
 
+    const lastBall = currentInnings.timeline.pop();
+    if (!lastBall) return null;
 
-    replayedMatch.innings = [createInnings(replayedMatch.teams.find(t => t.id === match.innings[0].battingTeam.id)!, replayedMatch.teams.find(t => t.id === match.innings[0].bowlingTeam.id)! )]
-    replayedMatch.currentInnings = 1;
+    const battingTeam = currentInnings.battingTeam;
+    const bowlingTeam = currentInnings.bowlingTeam;
+    const onStrike = battingTeam.players.find((p: Player) => p.id === lastBall.batsmanId);
+    const bowler = bowlingTeam.players.find((p: Player) => p.id === lastBall.bowlerId);
+    const isLegalBall = lastBall.event !== 'wd' && lastBall.event !== 'nb';
 
+    // Revert score
+    currentInnings.score -= (lastBall.runs + lastBall.extras);
 
-    for(const ball of allBalls) {
-        let currentInnings = replayedMatch.innings[replayedMatch.currentInnings - 1];
+    // Revert bowler stats
+    if (bowler) {
+        bowler.bowling.runsConceded -= (lastBall.runs + lastBall.extras);
+        if (isLegalBall) {
+            bowler.bowling.ballsBowled--;
+        }
+    }
+
+    // Revert batsman stats
+    if (onStrike) {
+        if (isLegalBall) {
+            onStrike.batting.ballsFaced--;
+        }
+        if (lastBall.event === 'run') {
+            onStrike.batting.runs -= lastBall.runs;
+            if (lastBall.runs === 4) onStrike.batting.fours--;
+            if (lastBall.runs === 6) onStrike.batting.sixes--;
+        }
+    }
+
+    // Revert partnership
+    if (isLegalBall) {
+        currentInnings.currentPartnership.balls--;
+    }
+    if (lastBall.event === 'run') {
+        currentInnings.currentPartnership.runs -= lastBall.runs;
+    }
+
+    // Revert wicket - this is the most complex part
+    if (lastBall.isWicket) {
+        currentInnings.wickets--;
+        if (onStrike) {
+            onStrike.batting.status = 'not out';
+            onStrike.batting.outDetails = undefined;
+        }
+        if (bowler && lastBall.wicketType !== 'Run Out') {
+            bowler.bowling.wickets--;
+        }
         
-        if (currentInnings.currentBowler === -1) {
-            currentInnings.currentBowler = ball.bowlerId;
-        }
-
-        const processedMatch = processBall(replayedMatch, { ...ball });
-
-        if (processedMatch) {
-            replayedMatch = processedMatch;
+        // Remove the last fall of wicket
+        const removedFow = currentInnings.fallOfWickets.pop();
+        
+        // Restore the previous partnership state
+        if (removedFow) {
+            // Find the previous partnership before this wicket
+            const previousBalls = currentInnings.timeline;
+            let previousPartnership = { batsman1: -1, batsman2: -1, runs: 0, balls: 0 };
+            
+            // Work backwards to find the last valid partnership
+            for (let i = previousBalls.length - 1; i >= 0; i--) {
+                const ball = previousBalls[i];
+                if (ball.isWicket) {
+                    // Found the previous wicket, now find the partnership after it
+                    const afterWicketBalls = previousBalls.slice(i + 1);
+                    let partnershipRuns = 0;
+                    let partnershipBalls = 0;
+                    
+                    for (const partnershipBall of afterWicketBalls) {
+                        if (partnershipBall.event !== 'wd' && partnershipBall.event !== 'nb') {
+                            partnershipBalls++;
+                        }
+                        if (partnershipBall.event === 'run') {
+                            partnershipRuns += partnershipBall.runs;
+                        }
+                    }
+                    
+                    // Find the batsmen who were in that partnership
+                    const previousBatsman1 = battingTeam.players.find((p: Player) => 
+                        p.batting.status === 'not out' && 
+                        p.id !== currentInnings.batsmanNonStrike && 
+                        (!p.isSubstitute || p.isImpactPlayer)
+                    );
+                    
+                    if (previousBatsman1) {
+                        previousPartnership = {
+                            batsman1: previousBatsman1.id,
+                            batsman2: currentInnings.batsmanNonStrike,
+                            runs: partnershipRuns,
+                            balls: partnershipBalls
+                        };
+                    }
+                    break;
+                }
+            }
+            
+            currentInnings.currentPartnership = previousPartnership;
+            
+            // Restore the batsman on strike to the one who was out
+            currentInnings.batsmanOnStrike = lastBall.batsmanId;
         }
     }
-    
-    const finalInnings = replayedMatch.innings[replayedMatch.currentInnings - 1];
-    const lastBall = allBalls[allBalls.length - 1];
-    if(lastBall) {
-        if (finalInnings.ballsThisOver > 0) {
-            finalInnings.currentBowler = lastBall.bowlerId;
+
+    // Revert overs and balls
+    if (isLegalBall) {
+        if (currentInnings.ballsThisOver === 0) {
+            currentInnings.overs--;
+            currentInnings.ballsThisOver = 5;
+        } else {
+            currentInnings.ballsThisOver--;
         }
     }
+
+    // Revert strike rotation - this needs to be done carefully
+    if (lastBall.runs % 2 === 1 && isLegalBall) {
+        [currentInnings.batsmanOnStrike, currentInnings.batsmanNonStrike] = [currentInnings.batsmanNonStrike, currentInnings.batsmanOnStrike];
+    }
     
-    return replayedMatch;
+    // Revert end of over strike change
+    if (currentInnings.ballsThisOver === 5 && isLegalBall) {
+        [currentInnings.batsmanOnStrike, currentInnings.batsmanNonStrike] = [currentInnings.batsmanNonStrike, currentInnings.batsmanOnStrike];
+        // We have effectively moved from a new over back into the previous over.
+        // Restore the previous bowler for that over.
+        if (lastBall.bowlerId !== undefined && lastBall.bowlerId !== null) {
+            currentInnings.currentBowler = lastBall.bowlerId;
+        }
+    }
+
+    // Fallback: if bowler got cleared elsewhere, restore from the undone ball
+    if (currentInnings.currentBowler === -1 && lastBall.bowlerId !== undefined && lastBall.bowlerId !== null) {
+        currentInnings.currentBowler = lastBall.bowlerId;
+    }
+
+    // Recalculate rates
+    battingTeam.players.forEach((p: Player) => {
+        if (p.batting.ballsFaced > 0) {
+            p.batting.strikeRate = (p.batting.runs / p.batting.ballsFaced) * 100;
+        } else {
+            p.batting.strikeRate = 0;
+        }
+    });
+    bowlingTeam.players.forEach((p: Player) => {
+        if (p.bowling.ballsBowled > 0) {
+            p.bowling.economyRate = p.bowling.runsConceded / (p.bowling.ballsBowled / 6);
+        } else {
+            p.bowling.economyRate = 0;
+        }
+    });
+
+    return newMatch;
 }
 
 export function updateFieldPlacements(match: Match, placements: FielderPlacement[]): Match {
@@ -615,26 +720,32 @@ export function getMatchSituation(match: Match): MatchSituation {
   const oversLeft = match.oversPerInnings - currentInnings.overs;
   const isChasing = currentInningsNumber === 2;
 
+  // Calculate current run rate for both innings
+  const ballsBowled = currentInnings.overs * 6 + currentInnings.ballsThisOver;
+  const currentRunRate = ballsBowled > 0 ? (currentInnings.score / ballsBowled) * 6 : 0;
+
   let situation: MatchSituation = {
     innings: currentInningsNumber,
     battingTeamName,
     bowlingTeamName,
     oversLeft,
     isChasing,
+    currentRunRate,
   };
 
   if (isChasing) {
     const target = match.innings[0].score + 1;
     const runsNeeded = target - currentInnings.score;
-    const ballsBowled = currentInnings.overs * 6 + currentInnings.ballsThisOver;
     const totalBalls = match.oversPerInnings * 6;
     const ballsRemaining = totalBalls - ballsBowled;
+    const requiredRunRate = ballsRemaining > 0 ? (runsNeeded / ballsRemaining) * 6 : 999;
 
     situation = {
       ...situation,
       target,
       runsNeeded,
       ballsRemaining,
+      requiredRunRate,
     };
   }
 
@@ -668,4 +779,125 @@ export function calculateRequiredRunRate(target: number, score: number, ballsRem
   const runsNeeded = target - score;
   if (runsNeeded <= 0) return 0;
   return (runsNeeded / ballsRemaining) * 6;
+}
+
+export function handleRainInterruption(match: Match, currentOver: number, currentInnings: number): Match {
+  if (!match.rainSimulation?.willRain) {
+    return match;
+  }
+
+  const newMatch = JSON.parse(JSON.stringify(match));
+  const rainSim = match.rainSimulation!;
+  
+  // Guard against undefined values with proper type checking
+  if (!rainSim.interruptionOver || !rainSim.interruptionInnings || !rainSim.originalOvers) {
+    return match;
+  }
+  
+  const { interruptionOver, interruptionInnings, originalOvers } = rainSim;
+
+  // Check if rain should occur now
+  if (currentInnings === interruptionInnings && currentOver >= interruptionOver) {
+    // Calculate overs lost dynamically (more exciting than fixed 16 overs)
+    const maxOversLost = Math.floor(originalOvers * 0.35); // Max 35% reduction
+    
+    // Dynamic overs reduction based on when rain occurs
+    let oversLost;
+    if (interruptionInnings === 1) {
+      // Rain during 1st innings - more dramatic effect
+      const progressThroughInnings = currentOver / originalOvers;
+      if (progressThroughInnings < 0.3) {
+        // Early rain - significant reduction
+        oversLost = Math.floor(originalOvers * 0.25);
+      } else if (progressThroughInnings < 0.6) {
+        // Mid innings rain - moderate reduction
+        oversLost = Math.floor(originalOvers * 0.2);
+      } else {
+        // Late innings rain - minimal reduction
+        oversLost = Math.floor(originalOvers * 0.15);
+      }
+    } else {
+      // Rain during 2nd innings - affects chase strategy
+      const progressThroughChase = currentOver / originalOvers;
+      if (progressThroughChase < 0.4) {
+        // Early chase rain - significant target revision
+        oversLost = Math.floor(originalOvers * 0.3);
+      } else if (progressThroughChase < 0.7) {
+        // Mid chase rain - moderate revision
+        oversLost = Math.floor(originalOvers * 0.2);
+      } else {
+        // Late chase rain - minimal revision
+        oversLost = Math.floor(originalOvers * 0.1);
+      }
+    }
+    
+    // Ensure overs lost doesn't exceed maximum
+    oversLost = Math.min(oversLost, maxOversLost);
+    const newOvers = originalOvers - oversLost;
+    
+    if (interruptionInnings === 1) {
+      // Rain during 1st innings - reduce overs for both innings
+      newMatch.oversPerInnings = newOvers;
+      newMatch.rainSimulation!.dlsOvers = newOvers;
+      newMatch.rainSimulation!.rainMessage = `🌧️ Rain interrupted play after ${currentOver} overs! Match reduced to ${newOvers} overs per innings.`;
+    } else {
+      // Rain during 2nd innings - calculate DLS target
+      const firstInningsScore = newMatch.innings[0].score;
+      const oversRemaining = newOvers - currentOver;
+      const totalOvers = originalOvers;
+      
+      // Enhanced DLS calculation with more excitement
+      const resourcesUsed = currentOver / totalOvers;
+      const resourcesRemaining = oversRemaining / totalOvers;
+      
+      // More sophisticated target calculation
+      let dlsTarget = Math.round(firstInningsScore * (resourcesRemaining / (1 - resourcesUsed)));
+      
+      // Add some randomness for excitement (within reasonable bounds)
+      const randomFactor = 0.95 + (Math.random() * 0.1); // 95% to 105%
+      dlsTarget = Math.round(dlsTarget * randomFactor);
+      
+      newMatch.rainSimulation!.dlsTarget = dlsTarget;
+      newMatch.rainSimulation!.dlsOvers = newOvers;
+      newMatch.rainSimulation!.rainMessage = `🌧️ Rain interrupted chase after ${currentOver} overs! Target revised to ${dlsTarget} runs in ${oversRemaining} overs.`;
+    }
+  }
+
+  return newMatch;
+}
+
+export function selectNextBatsman(match: Match, nextBatsmanId: number): Match | null {
+    const newMatch = JSON.parse(JSON.stringify(match));
+    const currentInnings = newMatch.innings[newMatch.currentInnings - 1];
+    
+    // Check if we're in a valid state to select next batsman
+    if (currentInnings.wickets === 0) {
+        return null; // No wicket has fallen yet
+    }
+    
+    const battingTeam = currentInnings.battingTeam;
+    const nextBatsman = battingTeam.players.find((p: Player) => p.id === nextBatsmanId);
+    
+    if (!nextBatsman) {
+        return null; // Player not found
+    }
+    
+    // Check if this player is available to bat
+    if (nextBatsman.batting.status !== 'not out' || 
+        (nextBatsman.isSubstitute && !nextBatsman.isImpactPlayer)) {
+        return null; // Player cannot bat
+    }
+    
+    // Set the next batsman on strike
+    currentInnings.batsmanOnStrike = nextBatsmanId;
+    
+    // Update the current partnership
+    currentInnings.currentPartnership = {
+        batsman1: nextBatsmanId,
+        batsman2: currentInnings.batsmanNonStrike,
+        runs: 0,
+        balls: 0
+    };
+    
+    return newMatch;
 }
