@@ -27,8 +27,8 @@ export default function TournamentsList({
 }: TournamentsListProps) {
   const [showPlayerData, setShowPlayerData] = useState(false);
   const [tournamentToDelete, setTournamentToDelete] = useState<string | null>(null);
-  const [globalPlayerStats, setGlobalPlayerStats] = useState<any[]>([]);
-
+    const [globalPlayerStats, setGlobalPlayerStats] = useState<any[]>([]);
+  console.log('Rendering TournamentsList with globalPlayerStats:', globalPlayerStats);
   // Calculate global player stats from all tournaments
   const calculateGlobalPlayerStats = () => {
     const playerMap = new Map<number, any>();
@@ -162,6 +162,7 @@ export default function TournamentsList({
     switch (tournament.settings.tournamentType) {
       case 'round-robin-3': return 'Round Robin (3x)';
       case 'round-robin-2': return 'Round Robin (2x)';
+      case 'round-robin-1': return 'Round Robin (1x)';
       case 'knockout': return 'Knockout';
       case 'ipl-style': return 'IPL Style';
       default: return 'Unknown';

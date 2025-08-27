@@ -77,5 +77,22 @@ export const DEFAULT_PLAYERS = [
   { id: 76, name: "Tushar" },
   { id: 77, name: "Ramchandra" },
   { id: 78, name: "Prajakta" },
+  { id: 79, name: "Bhavesh" },
+{ id: 80, name: "Atish" },
+{ id: 81, name: "Charul" },
+{ id: 82, name: "Akash" },
+{ id: 83, name: "Aishwarya" },
+{ id: 84, name: "Ameya" },
+{ id: 85, name: "Anam" },
+{ id: 86, name: "Aruna" },
+{ id: 87, name: "Dinesh" },
+{ id: 88, name: "Abhishek" },
+{ id: 89, name: "Bharat" },
+{ id: 90, name: "Amit K" },
+{ id: 91, name: "Chirag" },
+{ id: 92, name: "Dattaram" },
+{ id: 93, name: "Anurag S" },
+{ id: 94, name: "Chinmay" },
+{ id: 95, name: "Dhruv" }
 ];
 

@@ -53,18 +53,53 @@ export async function PUT(
 
     // Update matches if provided
     if (matches) {
+      // First get all existing matches for this tournament to map frontend IDs to database IDs
+      const existingMatches = await prisma.tournamentMatch.findMany({
+        where: {
+          tournamentId: tournamentId,
+        },
+        select: {
+          id: true,
+          matchNumber: true,
+        },
+      });
+
+      // Create a mapping from match number to database ID
+      const matchNumberToIdMap = new Map<number, string>();
+      for (const match of existingMatches) {
+        matchNumberToIdMap.set(match.matchNumber, match.id);
+      }
+
       for (const matchData of matches) {
-        await prisma.tournamentMatch.update({
-          where: { id: matchData.id },
-          data: {
-            status: matchData.status,
-            result: matchData.result,
-            winnerTeamId: matchData.winnerTeamId,
-            loserTeamId: matchData.loserTeamId,
-            matchData: matchData.matchData,
-            completedDate: matchData.completedDate,
-          },
-        });
+        // Skip if matchData is missing required fields
+        if (!matchData.matchNumber) {
+          console.warn('Skipping match update: missing match number');
+          continue;
+        }
+
+        // Get the actual database ID using the match number
+        const databaseMatchId = matchNumberToIdMap.get(matchData.matchNumber);
+        if (!databaseMatchId) {
+          console.warn(`Skipping match update: match number ${matchData.matchNumber} not found in tournament ${tournamentId}`);
+          continue;
+        }
+
+        try {
+          await prisma.tournamentMatch.update({
+            where: { id: databaseMatchId },
+            data: {
+              status: matchData.status,
+              result: matchData.result,
+              winnerTeamId: matchData.winnerTeamId,
+              loserTeamId: matchData.loserTeamId,
+              matchData: matchData.matchData,
+              completedDate: matchData.completedDate,
+            },
+          });
+        } catch (error) {
+          console.error(`Error updating match ${matchData.matchNumber}:`, error);
+          // Continue with other matches even if one fails
+        }
       }
     }
 

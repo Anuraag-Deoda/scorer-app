@@ -98,9 +98,25 @@ function ScoreboardContent({
     const playingXI = innings.battingTeam.players
       .filter((p: Player) => !p.isSubstitute || p.isImpactPlayer)
       .sort((a, b) => {
-        if (a.batting.status === 'not out' && b.batting.status !== 'not out') return -1;
-        if (a.batting.status !== 'not out' && b.batting.status === 'not out') return 1;
-        return 0;
+        // Maintain proper batting order: players appear in the order they were supposed to bat
+        // Wicket batsmen should stay in their original order, not move to the bottom
+        
+        const hasABatted = a.batting.ballsFaced > 0;
+        const hasBBatted = b.batting.ballsFaced > 0;
+        const aIsOut = a.batting.status === 'out';
+        const bIsOut = b.batting.status === 'out';
+        
+        // Both batted - sort by initial team selection order (ID as proxy)
+        if (hasABatted && hasBBatted) {
+          return a.id - b.id;
+        }
+        
+        // One has batted, one hasn't - batters come first
+        if (hasABatted && !hasBBatted) return -1;
+        if (!hasABatted && hasBBatted) return 1;
+        
+        // Neither has batted - maintain original team order
+        return a.id - b.id;
       });
     const didNotBat = innings.battingTeam.players.filter(
       (p: Player) => p.batting.status === "did not bat" && !p.isSubstitute
@@ -167,7 +183,7 @@ function ScoreboardContent({
                 <TableBody>
                   {playingXI
                     .filter((p) => p.batting.status !== "did not bat")
-                    .map((player: Player) => {
+                    .map((player: Player, index: number) => {
                       const isNotOut = player.batting.status === "not out";
                       const hasBatted = player.batting.ballsFaced > 0;
                       const isYetToBat = isNotOut && !hasBatted;
@@ -822,10 +838,33 @@ function ScoreboardContent({
                 {`${match.result}`}
               </p>
             ) : (
-              <p className="font-semibold text-base sm:text-lg">
-                {`${matchSituation.battingTeamName} need ${matchSituation.runsNeeded} run in ${matchSituation.ballsRemaining} balls to win.`}
-              </p>
+              <>
+                <p className="font-semibold text-base sm:text-lg">
+                  {`${matchSituation.battingTeamName} need ${matchSituation.runsNeeded} run in ${matchSituation.ballsRemaining} balls to win.`}
+                </p>
+                {matchSituation.requiredRunRate !== undefined && (
+                  <p className="text-sm text-primary-foreground/80 mt-1">
+                    Required Run Rate: {matchSituation.requiredRunRate.toFixed(2)}
+                  </p>
+                )}
+              </>
             )}
+          </div>
+        )}
+        
+        {/* Current run rate display for both innings */}
+        {match.status === 'inprogress' && (
+          <div className="p-2 sm:p-3 text-center bg-muted">
+            <div className="flex flex-col sm:flex-row sm:justify-center sm:gap-8">
+              <p className="text-sm font-medium">
+                Current Run Rate: {matchSituation.currentRunRate?.toFixed(2)}
+              </p>
+              {matchSituation.isChasing && matchSituation.requiredRunRate !== undefined && (
+                <p className="text-sm font-medium">
+                  Required Run Rate: {matchSituation.requiredRunRate.toFixed(2)}
+                </p>
+              )}
+            </div>
           </div>
         )}
         {showBowlerSelection && !isSimulating && (

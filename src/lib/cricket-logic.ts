@@ -720,26 +720,32 @@ export function getMatchSituation(match: Match): MatchSituation {
   const oversLeft = match.oversPerInnings - currentInnings.overs;
   const isChasing = currentInningsNumber === 2;
 
+  // Calculate current run rate for both innings
+  const ballsBowled = currentInnings.overs * 6 + currentInnings.ballsThisOver;
+  const currentRunRate = ballsBowled > 0 ? (currentInnings.score / ballsBowled) * 6 : 0;
+
   let situation: MatchSituation = {
     innings: currentInningsNumber,
     battingTeamName,
     bowlingTeamName,
     oversLeft,
     isChasing,
+    currentRunRate,
   };
 
   if (isChasing) {
     const target = match.innings[0].score + 1;
     const runsNeeded = target - currentInnings.score;
-    const ballsBowled = currentInnings.overs * 6 + currentInnings.ballsThisOver;
     const totalBalls = match.oversPerInnings * 6;
     const ballsRemaining = totalBalls - ballsBowled;
+    const requiredRunRate = ballsRemaining > 0 ? (runsNeeded / ballsRemaining) * 6 : 999;
 
     situation = {
       ...situation,
       target,
       runsNeeded,
       ballsRemaining,
+      requiredRunRate,
     };
   }
 
@@ -781,7 +787,14 @@ export function handleRainInterruption(match: Match, currentOver: number, curren
   }
 
   const newMatch = JSON.parse(JSON.stringify(match));
-  const { interruptionOver, interruptionInnings, originalOvers } = match.rainSimulation!;
+  const rainSim = match.rainSimulation!;
+  
+  // Guard against undefined values with proper type checking
+  if (!rainSim.interruptionOver || !rainSim.interruptionInnings || !rainSim.originalOvers) {
+    return match;
+  }
+  
+  const { interruptionOver, interruptionInnings, originalOvers } = rainSim;
 
   // Check if rain should occur now
   if (currentInnings === interruptionInnings && currentOver >= interruptionOver) {

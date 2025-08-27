@@ -17,7 +17,7 @@ import PlayerRatingsDialog from '@/components/player-ratings-dialog';
 
 const LOCAL_STORAGE_KEY = 'cricket-clash-scorer-match';
 
-console.log = () => {}
+// console.log = () => {}
 export default function Home() {
   const [match, setMatch] = useState<Match | null>(null);
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
@@ -29,7 +29,7 @@ export default function Home() {
   const [isLoadingTournaments, setIsLoadingTournaments] = useState(false);
   const { toast } = useToast();
 
-console.log = () => {}
+// console.log = () => {}
   useEffect(() => {
     setIsClient(true);
     // Fetch players from the API on load
@@ -235,6 +235,7 @@ console.log = () => {}
           tournament={currentTournament}
           onTournamentUpdate={handleTournamentUpdate}
           onBackToTournaments={handleBackToTournaments}
+          players={players}
         />
       </main>
     );

@@ -62,6 +62,16 @@ export interface Team {
   name: string;
   players: Player[];
   impactPlayerUsed?: boolean;
+  points?: number;
+  matchesPlayed?: number;
+  matchesWon?: number;
+  matchesLost?: number;
+  matchesTied?: number;
+  netRunRate?: number;
+  runsScored?: number;
+  runsConceded?: number;
+  oversFaced?: number;
+  oversBowled?: number;
 }
 
 export interface FielderPlacement {
@@ -117,6 +127,9 @@ export interface Innings {
 
 export interface Match {
   id: string;
+  tournamentId?: string;
+  winnerTeamId?: number;
+  loserTeamId?: number;
   teams: [Team, Team];
   oversPerInnings: number;
   toss: {
@@ -184,6 +197,8 @@ export interface MatchSituation {
   target?: number;
   runsNeeded?: number;
   ballsRemaining?: number;
+  requiredRunRate?: number;
+  currentRunRate?: number;
   isChasing: boolean;
 }
 
@@ -333,7 +348,7 @@ export interface TournamentAwards {
   };
 }
 
-export type TournamentType = 'round-robin-3' | 'round-robin-2' | 'knockout' | 'ipl-style';
+export type TournamentType = 'round-robin-3' | 'round-robin-2' | 'round-robin-1' | 'knockout' | 'ipl-style';
 
 export interface Tournament {
   id: string;
