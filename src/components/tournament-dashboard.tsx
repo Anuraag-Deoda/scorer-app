@@ -319,6 +319,17 @@ function computeFantasyPointsForTournament(matches: TournamentMatch[]): Array<{ 
 }
 
 export default function TournamentDashboard({ tournament, onTournamentUpdate, onBackToTournaments }: TournamentDashboardProps) {
+  // [debug used for filtering] Log tournament id and name on mount
+  useEffect(() => {
+    console.log('[debug used for filtering] TournamentDashboard loaded for tournament:', {
+      id: tournament.id,
+      name: tournament.name,
+      teams: tournament.teams.map(t => t.name),
+      matches: tournament.matches.length,
+      settings: tournament.settings,
+    });
+  }, [tournament]);
+
   const [activeTab, setActiveTab] = useState('overview');
   const [currentMatch, setCurrentMatch] = useState<Match | null>(null);
   const [showMatchForm, setShowMatchForm] = useState(false);
@@ -330,7 +341,92 @@ export default function TournamentDashboard({ tournament, onTournamentUpdate, on
   const [rainProbability, setRainProbability] = useState<number>(0);
   const [currentTournamentMatchId, setCurrentTournamentMatchId] = useState<string | null>(null);
   const [showPlayerData, setShowPlayerData] = useState(false);
+  const [calculatedTeams, setCalculatedTeams] = useState(tournament.teams);
   const { toast } = useToast();
+
+  // [fixing approach 1] recalculate points table from matches on every render
+  useEffect(() => {
+    const updatedTeams = tournament.teams.map(team => {
+      const teamMatches = tournament.matches.filter(m =>
+        m.status === 'finished' &&
+        (m.team1Id === team.id || m.team2Id === team.id)
+      );
+      // log matches considered for each team
+      console.log('[fixing approach 1] team:', team.name, 'teamId:', team.id, 'teamMatches:', teamMatches.map(m => ({
+        id: m.id,
+        matchNumber: m.matchNumber,
+        team1Id: m.team1Id,
+        team2Id: m.team2Id,
+        team1Name: m.team1Name,
+        team2Name: m.team2Name,
+        status: m.status,
+      })));
+
+      let points = 0;
+      let matchesWon = 0;
+      let matchesLost = 0;
+      let matchesTied = 0;
+      let runsScored = 0;
+      let runsConceded = 0;
+      let oversFaced = 0;
+      let oversBowled = 0;
+
+      teamMatches.forEach(match => {
+        if (match.matchData) {
+          const teamInnings = match.matchData.innings.find(i =>
+            i.battingTeam.name === team.name
+          );
+          const opponentInnings = match.matchData.innings.find(i =>
+            i.battingTeam.name !== team.name
+          );
+
+          if (teamInnings) {
+            runsScored += teamInnings.score;
+            oversFaced += teamInnings.overs;
+          }
+
+          if (opponentInnings) {
+            runsConceded += opponentInnings.score;
+            oversBowled += opponentInnings.overs;
+          }
+
+          if (teamInnings && opponentInnings) {
+            if (teamInnings.score > opponentInnings.score) {
+              matchesWon += 1;
+              points += 2;
+            } else if (teamInnings.score < opponentInnings.score) {
+              matchesLost += 1;
+            } else {
+              matchesTied += 1;
+              points += 1;
+            }
+          }
+        }
+      });
+
+      let netRunRate = 0;
+      if (oversFaced > 0 && oversBowled > 0) {
+        const runRateFor = runsScored / oversFaced;
+        const runRateAgainst = runsConceded / oversBowled;
+        netRunRate = runRateFor - runRateAgainst;
+      }
+
+      return {
+        ...team,
+        points,
+        matchesPlayed: teamMatches.length,
+        matchesWon,
+        matchesLost,
+        matchesTied,
+        runsScored,
+        runsConceded,
+        oversFaced,
+        oversBowled,
+        netRunRate,
+      };
+    });
+    setCalculatedTeams(updatedTeams);
+  }, [tournament.teams, tournament.matches]);
 
   // Move autoSaveMatch above all its usages
   const autoSaveMatch = (matchData: Match) => {
@@ -458,6 +554,34 @@ export default function TournamentDashboard({ tournament, onTournamentUpdate, on
       }
     }
   }, [tournament, onTournamentUpdate]);
+
+  useEffect(() => {
+    // [debug used for filtering] useEffect to check finished matches and points table
+    const finishedMatches = tournament.matches.filter(m => m.status === 'finished');
+    const pointsTable = tournament.teams.map(t => ({
+      id: t.id,
+      name: t.name,
+      points: t.points,
+      matchesPlayed: t.matchesPlayed,
+      matchesWon: t.matchesWon,
+      matchesLost: t.matchesLost,
+      matchesTied: t.matchesTied,
+    }));
+    console.log('[debug used for filtering] useEffect finished matches:', finishedMatches.map(m => ({
+      id: m.id,
+      matchNumber: m.matchNumber,
+      team1Name: m.team1Name,
+      team2Name: m.team2Name,
+      status: m.status,
+    })));
+    console.log('[debug used for filtering] useEffect points table:', pointsTable);
+
+    // If there are finished matches but all teams have 0 points, log fixing approach
+    if (finishedMatches.length > 0 && pointsTable.every(t => t.points === 0)) {
+      console.log('[fixing approach 1] Detected finished matches but points table not updated. Consider forcing recalculation or update.');
+      // Optionally, trigger a recalculation or force update here if needed
+    }
+  }, [tournament, tournament.teams, tournament.matches]);
 
   useEffect(() => {
     // Recover any lost match data from localStorage
@@ -1109,11 +1233,30 @@ export default function TournamentDashboard({ tournament, onTournamentUpdate, on
     console.log('Updated match:', thisMatch.round, 'winner:', thisMatch.winnerTeamId);
 
     // Calculate team performance from match data
+    // [debug used for filtering] Log all match statuses before points calculation
+    console.log('[debug used for filtering] All matches before points calculation:', updatedMatches.map(m => ({
+      id: m.id,
+      matchNumber: m.matchNumber,
+      status: m.status,
+      team1Name: m.team1Name,
+      team2Name: m.team2Name,
+    })));
+
     const updatedTeams = tournament.teams.map(team => {
       const teamMatches = updatedMatches.filter(m => 
         m.status === 'finished' && 
         (m.team1Id === team.id || m.team2Id === team.id)
       );
+      // [fixing approach 1] log matches considered for each team
+      console.log('[fixing approach 1] team:', team.name, 'teamId:', team.id, 'teamMatches:', teamMatches.map(m => ({
+        id: m.id,
+        matchNumber: m.matchNumber,
+        team1Id: m.team1Id,
+        team2Id: m.team2Id,
+        team1Name: m.team1Name,
+        team2Name: m.team2Name,
+        status: m.status,
+      })));
 
       let points = 0;
       let matchesWon = 0;
@@ -1180,6 +1323,31 @@ export default function TournamentDashboard({ tournament, onTournamentUpdate, on
         oversBowled,
         netRunRate,
       };
+
+      // [debug used for filtering] Log points calculation for each team
+      console.log('[debug used for filtering] Points calculation for team:', {
+        teamName: team.name,
+        teamId: team.id,
+        matchesPlayed: teamMatches.length,
+        matches: teamMatches.map(m => ({
+          id: m.id,
+          matchNumber: m.matchNumber,
+          status: m.status,
+          team1Id: m.team1Id,
+          team2Id: m.team2Id,
+          team1Name: m.team1Name,
+          team2Name: m.team2Name,
+        })),
+        points,
+        matchesWon,
+        matchesLost,
+        matchesTied,
+        runsScored,
+        runsConceded,
+        oversFaced,
+        oversBowled,
+        netRunRate,
+      });
     });
 
     // Update playoff participants
@@ -2653,6 +2821,27 @@ export default function TournamentDashboard({ tournament, onTournamentUpdate, on
           </Card>
         </TabsContent>
 
+        {/* [fixing approach 1] always log finished matches and points table in render */}
+        {(() => {
+          const finishedMatches = tournament.matches.filter(m => m.status === 'finished');
+          const pointsTable = tournament.teams.map(t => ({
+            id: t.id,
+            name: t.name,
+            points: t.points,
+            matchesPlayed: t.matchesPlayed,
+            matchesWon: t.matchesWon,
+            matchesLost: t.matchesLost,
+            matchesTied: t.matchesTied,
+          }));
+          console.log('[fixing approach 1] always - Finished matches:', finishedMatches.map(m => ({
+            id: m.id,
+            matchNumber: m.matchNumber,
+            team1Name: m.team1Name,
+            team2Name: m.team2Name,
+            status: m.status,
+          })));
+          console.log('[fixing approach 1] always - Points table:', pointsTable);
+        })()}
         <TabsContent value="points-table">
           <Card>
             <CardHeader>
@@ -2673,7 +2862,14 @@ export default function TournamentDashboard({ tournament, onTournamentUpdate, on
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {tournament.teams
+                  {/* [debug used for filtering] Log teams used for points table */}
+                  {console.log('[debug used for filtering] Rendering points table for teams:', tournament.teams.map(t => ({
+                    id: t.id,
+                    name: t.name,
+                    points: t.points,
+                    matchesPlayed: t.matchesPlayed,
+                  })))}
+                  {calculatedTeams
                     .sort((a, b) => b.points - a.points || b.netRunRate - a.netRunRate)
                     .map((team, index) => (
                       <TableRow key={team.id}>
@@ -2710,12 +2906,26 @@ export default function TournamentDashboard({ tournament, onTournamentUpdate, on
         </TabsContent>
 
         <TabsContent value="matches" className="space-y-6">
+          {/* [debug used for filtering] Log all matches for this tournament */}
+          {console.log('[debug used for filtering] All matches:', tournament.matches.map(m => ({
+            id: m.id,
+            matchNumber: m.matchNumber,
+            round: m.round,
+            team1Id: m.team1Id,
+            team2Id: m.team2Id,
+            team1Name: m.team1Name,
+            team2Name: m.team2Name,
+            status: m.status,
+            venue: m.venue,
+          })))}
           <Card>
             <CardHeader>
               <CardTitle>Tournament Matches</CardTitle>
               <CardDescription>
-                {tournament.settings.tournamentType === 'knockout' 
+                {tournament.settings.tournamentType === 'knockout'
                   ? 'Single elimination knockout tournament'
+                  : tournament.settings.tournamentType === 'ipl-style'
+                  ? 'IPL Style: each team plays each other twice (home and away)'
                   : `Round robin tournament - each team plays ${tournament.settings.groupStageRounds} times`
                 }
               </CardDescription>

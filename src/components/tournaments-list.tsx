@@ -25,6 +25,15 @@ export default function TournamentsList({
   isLoading = false,
   onRefresh
 }: TournamentsListProps) {
+  // [debug used for filtering] Log tournaments list for cross-check
+  console.log('[debug used for filtering] TournamentsList tournaments:', tournaments.map(t => ({
+    id: t.id,
+    name: t.name,
+    type: t.settings?.tournamentType,
+    teams: t.teams?.map(team => team.name),
+    matches: t.matches?.length,
+    status: t.status,
+  })));
   const [showPlayerData, setShowPlayerData] = useState(false);
   const [tournamentToDelete, setTournamentToDelete] = useState<string | null>(null);
     const [globalPlayerStats, setGlobalPlayerStats] = useState<any[]>([]);
