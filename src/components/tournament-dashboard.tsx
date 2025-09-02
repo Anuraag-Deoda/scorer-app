@@ -583,6 +583,83 @@ export default function TournamentDashboard({ tournament, onTournamentUpdate, on
     }
   }, [tournament, tournament.teams, tournament.matches]);
 
+  // --- NEW: Ensure playoff teams are assigned as soon as group stage is finished ---
+  useEffect(() => {
+    // Only run if there are playoff matches and group matches
+    const groupMatches = tournament.matches.filter(m => m.round === 'group');
+    const completedGroupMatches = groupMatches.filter(m => m.status === 'finished');
+    const playoffRounds = ['qualifier1', 'eliminator'];
+    const q1 = tournament.matches.find(m => m.round === 'qualifier1');
+    const elim = tournament.matches.find(m => m.round === 'eliminator');
+
+    // Only proceed if all group matches are finished and playoff teams are still TBD
+    if (
+      groupMatches.length > 0 &&
+      completedGroupMatches.length === groupMatches.length &&
+      ((q1 && (q1.team1Name === 'TBD' || q1.team2Name === 'TBD')) ||
+       (elim && (elim.team1Name === 'TBD' || elim.team2Name === 'TBD')))
+    ) {
+      // Sort teams by points, then NRR
+      const teamsWithPoints = tournament.teams
+        .filter(team => typeof team.id === 'number')
+        .map(team => ({
+          ...team,
+          points: team.points ?? 0,
+          netRunRate: team.netRunRate ?? 0,
+        }));
+      const sortedTeams = [...teamsWithPoints].sort((a, b) => {
+        if (b.points !== a.points) return b.points - a.points;
+        return b.netRunRate - a.netRunRate;
+      });
+
+      const updatedMatches = tournament.matches.map(m => {
+        if (
+          q1 &&
+          m.id === q1.id &&
+          sortedTeams.length >= 2 &&
+          typeof sortedTeams[0].id === 'number' &&
+          typeof sortedTeams[1].id === 'number'
+        ) {
+          return {
+            ...m,
+            team1Id: sortedTeams[0].id,
+            team1Name: sortedTeams[0].name,
+            team2Id: sortedTeams[1].id,
+            team2Name: sortedTeams[1].name,
+          };
+        }
+        if (
+          elim &&
+          m.id === elim.id &&
+          sortedTeams.length >= 4 &&
+          typeof sortedTeams[2].id === 'number' &&
+          typeof sortedTeams[3].id === 'number'
+        ) {
+          return {
+            ...m,
+            team1Id: sortedTeams[2].id,
+            team1Name: sortedTeams[2].name,
+            team2Id: sortedTeams[3].id,
+            team2Name: sortedTeams[3].name,
+          };
+        }
+        return m;
+      });
+
+      // Only update if something actually changed
+      const changed =
+        (q1 && (q1.team1Name === 'TBD' || q1.team2Name === 'TBD')) ||
+        (elim && (elim.team1Name === 'TBD' || elim.team2Name === 'TBD'));
+
+      if (changed) {
+        onTournamentUpdate({
+          ...tournament,
+          matches: updatedMatches,
+        });
+      }
+    }
+  }, [tournament, onTournamentUpdate]);
+
   useEffect(() => {
     // Recover any lost match data from localStorage
     const recoverLostMatches = () => {
@@ -2841,6 +2918,7 @@ export default function TournamentDashboard({ tournament, onTournamentUpdate, on
             status: m.status,
           })));
           console.log('[fixing approach 1] always - Points table:', pointsTable);
+          return null;
         })()}
         <TabsContent value="points-table">
           <Card>
@@ -2863,12 +2941,15 @@ export default function TournamentDashboard({ tournament, onTournamentUpdate, on
                 </TableHeader>
                 <TableBody>
                   {/* [debug used for filtering] Log teams used for points table */}
-                  {console.log('[debug used for filtering] Rendering points table for teams:', tournament.teams.map(t => ({
-                    id: t.id,
-                    name: t.name,
-                    points: t.points,
-                    matchesPlayed: t.matchesPlayed,
-                  })))}
+                  {(() => {
+                    console.log('[debug used for filtering] Rendering points table for teams:', tournament.teams.map(t => ({
+                      id: t.id,
+                      name: t.name,
+                      points: t.points,
+                      matchesPlayed: t.matchesPlayed,
+                    })));
+                    return null;
+                  })()}
                   {calculatedTeams
                     .sort((a, b) => b.points - a.points || b.netRunRate - a.netRunRate)
                     .map((team, index) => (
@@ -2907,17 +2988,20 @@ export default function TournamentDashboard({ tournament, onTournamentUpdate, on
 
         <TabsContent value="matches" className="space-y-6">
           {/* [debug used for filtering] Log all matches for this tournament */}
-          {console.log('[debug used for filtering] All matches:', tournament.matches.map(m => ({
-            id: m.id,
-            matchNumber: m.matchNumber,
-            round: m.round,
-            team1Id: m.team1Id,
-            team2Id: m.team2Id,
-            team1Name: m.team1Name,
-            team2Name: m.team2Name,
-            status: m.status,
-            venue: m.venue,
-          })))}
+          {(() => {
+            console.log('[debug used for filtering] All matches:', tournament.matches.map(m => ({
+              id: m.id,
+              matchNumber: m.matchNumber,
+              round: m.round,
+              team1Id: m.team1Id,
+              team2Id: m.team2Id,
+              team1Name: m.team1Name,
+              team2Name: m.team2Name,
+              status: m.status,
+              venue: m.venue,
+            })));
+            return null;
+          })()}
           <Card>
             <CardHeader>
               <CardTitle>Tournament Matches</CardTitle>

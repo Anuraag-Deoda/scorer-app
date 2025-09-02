@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef } from 'react';
-import type { Match, BallEvent, Team, BallDetails, GenerateMatchCommentaryInput, FielderPlacement } from "@/types"
+import type { Match, BallEvent, Team, BallDetails, GenerateMatchCommentaryInput, FielderPlacement, Player } from "@/types"
 import { createMatch, processBall, undoLastBall, updateFieldPlacements, getMatchSituation, getPowerplayOvers, handleRainInterruption, selectNextBatsman } from "@/lib/cricket-logic"
 import { generateMatchCommentary } from "@/ai/flows/generate-match-commentary";
 import { Button } from "../components/ui/button"
@@ -43,9 +43,25 @@ export default function ScoringInterface({ match, setMatch, endMatch }: ScoringI
   const [aiAggression, setAiAggression] = useState(1.0);
   const [showNextBatsmanSelector, setShowNextBatsmanSelector] = useState(false);
 
-  const currentInnings = match.innings[match.currentInnings - 1]
-  const battingTeam = currentInnings.battingTeam
-  const bowlingTeam = currentInnings.bowlingTeam
+  // Support for super over: use superOver.innings if in super over, else normal innings
+  const isSuperOver = match.status === 'superover' && match.superOver;
+  const superOverInnings = isSuperOver ? match.superOver.innings : null;
+  const superOverCurrentInnings = isSuperOver ? superOverInnings[match.superOver.currentInnings - 1] : null;
+
+  const currentInnings = isSuperOver
+    ? superOverCurrentInnings
+    : match.innings[match.currentInnings - 1];
+
+  if (!currentInnings) {
+    return (
+      <div className="p-8 text-center text-lg text-destructive">
+        No active innings. Please check match state.
+      </div>
+    );
+  }
+
+  const battingTeam = currentInnings.battingTeam;
+  const bowlingTeam = currentInnings.bowlingTeam;
   const onStrikeBatsman = battingTeam.players.find(p => p.id === currentInnings.batsmanOnStrike);
   const nonStrikeBatsman = battingTeam.players.find(p => p.id === currentInnings.batsmanNonStrike);
   const currentBowler = bowlingTeam.players.find(p => p.id === currentInnings.currentBowler);
@@ -127,8 +143,14 @@ export default function ScoringInterface({ match, setMatch, endMatch }: ScoringI
 
   const handleBowlerChange = (bowlerId: number) => {
     const newMatch = JSON.parse(JSON.stringify(match));
-    const newCurrentInnings = newMatch.innings[newMatch.currentInnings - 1];
-    
+    let newCurrentInnings;
+
+    if (match.status === 'superover' && newMatch.superOver) {
+      newCurrentInnings = newMatch.superOver.innings[newMatch.superOver.currentInnings - 1];
+    } else {
+      newCurrentInnings = newMatch.innings[newMatch.currentInnings - 1];
+    }
+
     if (newCurrentInnings.currentBowler !== -1) {
       toast({ variant: "destructive", title: "Cannot Change Bowler", description: "Bowler can only be changed at the start of an over." });
       return;
@@ -542,7 +564,7 @@ export default function ScoringInterface({ match, setMatch, endMatch }: ScoringI
                 </p>
                 <p className="font-mono text-muted-foreground text-sm">({currentInnings.overs}.{currentInnings.ballsThisOver} Ovr)</p>
               </div>
-              {match.currentInnings > 1 && (
+              {match.currentInnings > 1 && match.status !== 'superover' && (
                   <>
                     <ChevronsRight className="w-8 h-8 text-muted-foreground" />
                     <div className="text-left">

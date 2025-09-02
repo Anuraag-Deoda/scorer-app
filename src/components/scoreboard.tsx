@@ -84,9 +84,30 @@ function ScoreboardContent({
   isSimulating?: boolean;
 }) {
   const [activeTab, setActiveTab] = useState("scoreboard");
-  const innings1 = match.innings[0];
-  const innings2 = match.innings.length > 1 ? match.innings[1] : null;
-  const currentInnings = match.innings[match.currentInnings - 1];
+
+  // Support for super over: use superOver.innings if in super over, else normal innings
+  const isSuperOver = match.status === "superover" && match.superOver;
+  const superOverInnings = isSuperOver ? match.superOver.innings : null;
+  const superOverCurrentInnings = isSuperOver ? superOverInnings[match.superOver.currentInnings - 1] : null;
+
+  const innings1 = isSuperOver
+    ? superOverInnings && superOverInnings[0]
+    : match.innings[0];
+  const innings2 = isSuperOver
+    ? (superOverInnings && superOverInnings.length > 1 ? superOverInnings[1] : null)
+    : (match.innings.length > 1 ? match.innings[1] : null);
+  const currentInnings = isSuperOver
+    ? superOverCurrentInnings
+    : match.innings[match.currentInnings - 1];
+
+  if (!currentInnings || !innings1) {
+    return (
+      <div className="p-8 text-center text-lg text-destructive">
+        No active innings. Please check match state.
+      </div>
+    );
+  }
+
   const matchSituation = getMatchSituation(match);
   const isFreeHit = currentInnings.isFreeHit;
   const powerplayOvers = getPowerplayOvers(match.matchType);
@@ -817,8 +838,7 @@ function ScoreboardContent({
 
   const showBowlerSelection =
     currentInnings.currentBowler === -1 &&
-    match.status === "inprogress" &&
-    currentInnings.overs < match.oversPerInnings;
+    (match.status === "inprogress" || match.status === "superover");
 
   return (
     <Card className="shadow-none border-0 w-full max-w-full">

@@ -17,7 +17,7 @@ import PlayerRatingsDialog from '@/components/player-ratings-dialog';
 
 const LOCAL_STORAGE_KEY = 'cricket-clash-scorer-match';
 
-// console.log = () => {}
+//console.log = () => {}
 export default function Home() {
   const [match, setMatch] = useState<Match | null>(null);
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
