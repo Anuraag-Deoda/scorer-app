@@ -106,6 +106,8 @@ export interface Innings {
     over: number;
     playerOut: string;
   }[];
+  // Explicit batting order: array of player IDs in the order they batted
+  battingOrder: number[];
   currentPartnership: {
     batsman1: number;
     batsman2: number;

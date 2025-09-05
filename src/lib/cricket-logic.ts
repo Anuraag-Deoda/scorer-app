@@ -46,6 +46,7 @@ function createInnings(battingTeam: Team, bowlingTeam: Team): Innings {
     ballsThisOver: 0,
     timeline: [],
     fallOfWickets: [],
+    battingOrder: playingXI.map(p => p.id),
     currentPartnership: { batsman1: playingXI[0]?.id ?? -1, batsman2: playingXI[1]?.id ?? -1, runs: 0, balls: 0 },
     batsmanOnStrike: playingXI[0]?.id ?? -1,
     batsmanNonStrike: playingXI[1]?.id ?? -1,
@@ -890,7 +891,16 @@ export function selectNextBatsman(match: Match, nextBatsmanId: number): Match | 
     
     // Set the next batsman on strike
     currentInnings.batsmanOnStrike = nextBatsmanId;
-    
+
+    // Add to battingOrder if not already present
+    if (Array.isArray(currentInnings.battingOrder)) {
+        if (!currentInnings.battingOrder.includes(nextBatsmanId)) {
+            currentInnings.battingOrder.push(nextBatsmanId);
+        }
+    } else {
+        currentInnings.battingOrder = [nextBatsmanId];
+    }
+
     // Update the current partnership
     currentInnings.currentPartnership = {
         batsman1: nextBatsmanId,
@@ -898,6 +908,6 @@ export function selectNextBatsman(match: Match, nextBatsmanId: number): Match | 
         runs: 0,
         balls: 0
     };
-    
+
     return newMatch;
 }

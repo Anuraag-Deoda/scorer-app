@@ -116,29 +116,27 @@ function ScoreboardContent({
   const isMobile = useIsMobile();
 
   const BattingCard = ({ innings }: { innings: Innings }) => {
-    const playingXI = innings.battingTeam.players
-      .filter((p: Player) => !p.isSubstitute || p.isImpactPlayer)
-      .sort((a, b) => {
-        // Maintain proper batting order: players appear in the order they were supposed to bat
-        // Wicket batsmen should stay in their original order, not move to the bottom
-        
-        const hasABatted = a.batting.ballsFaced > 0;
-        const hasBBatted = b.batting.ballsFaced > 0;
-        const aIsOut = a.batting.status === 'out';
-        const bIsOut = b.batting.status === 'out';
-        
-        // Both batted - sort by initial team selection order (ID as proxy)
-        if (hasABatted && hasBBatted) {
+    // Use explicit batting order if available, else fallback to old logic
+    let playingXI: Player[] = [];
+    if (Array.isArray(innings.battingOrder) && innings.battingOrder.length > 0) {
+      // Map battingOrder to player objects, filter out missing
+      playingXI = innings.battingOrder
+        .map(id => innings.battingTeam.players.find((p: Player) => p.id === id))
+        .filter((p): p is Player => !!p)
+        .filter((p: Player) => !p.isSubstitute || p.isImpactPlayer);
+    } else {
+      // Fallback: old logic
+      playingXI = innings.battingTeam.players
+        .filter((p: Player) => !p.isSubstitute || p.isImpactPlayer)
+        .sort((a, b) => {
+          const hasABatted = a.batting.ballsFaced > 0;
+          const hasBBatted = b.batting.ballsFaced > 0;
+          if (hasABatted && hasBBatted) return a.id - b.id;
+          if (hasABatted && !hasBBatted) return -1;
+          if (!hasABatted && hasBBatted) return 1;
           return a.id - b.id;
-        }
-        
-        // One has batted, one hasn't - batters come first
-        if (hasABatted && !hasBBatted) return -1;
-        if (!hasABatted && hasBBatted) return 1;
-        
-        // Neither has batted - maintain original team order
-        return a.id - b.id;
-      });
+        });
+    }
     const didNotBat = innings.battingTeam.players.filter(
       (p: Player) => p.batting.status === "did not bat" && !p.isSubstitute
     );

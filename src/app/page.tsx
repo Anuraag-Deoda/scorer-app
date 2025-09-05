@@ -15,6 +15,41 @@ import { CricketBallIcon } from '@/components/icons';
 import { useToast } from "@/hooks/use-toast"
 import PlayerRatingsDialog from '@/components/player-ratings-dialog';
 
+// Utility to strip base64/logo fields from teams/players before sending to API
+function stripBase64FieldsFromTournament(tournament) {
+  // Remove base64 from teams
+  const cleanTeams = (tournament.teams || []).map(team => {
+    const { logo, ...rest } = team;
+    // Only keep logo if it's a URL (not base64)
+    return {
+      ...rest,
+      ...(logo && typeof logo === "string" && !logo.startsWith("data:") ? { logo } : {}),
+    };
+  });
+  // Remove base64 from matches' teams if present
+  const cleanMatches = (tournament.matches || []).map(match => {
+    // If match.matchData exists, clean its teams as well
+    let cleanMatchData = match.matchData;
+    if (match.matchData && Array.isArray(match.matchData.teams)) {
+      cleanMatchData = {
+        ...match.matchData,
+        teams: match.matchData.teams.map(team => {
+          const { logo, ...rest } = team;
+          return {
+            ...rest,
+            ...(logo && typeof logo === "string" && !logo.startsWith("data:") ? { logo } : {}),
+          };
+        }),
+      };
+    }
+    return { ...match, matchData: cleanMatchData };
+  });
+  return {
+    ...tournament,
+    teams: cleanTeams,
+    matches: cleanMatches,
+  };
+}
 const LOCAL_STORAGE_KEY = 'cricket-clash-scorer-match';
 
 //console.log = () => {}
@@ -145,6 +180,8 @@ export default function Home() {
 
   const handleTournamentUpdate = async (updatedTournament: Tournament) => {
     try {
+      // Strip base64/logo fields before sending
+      const cleanTournament = stripBase64FieldsFromTournament(updatedTournament);
       // Update tournament in database
       const response = await fetch(`/api/tournaments/${updatedTournament.id}`, {
         method: 'PUT',
@@ -152,10 +189,10 @@ export default function Home() {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          matches: updatedTournament.matches,
-          teams: updatedTournament.teams,
-          status: updatedTournament.status,
-          awards: updatedTournament.awards,
+          matches: cleanTournament.matches,
+          teams: cleanTournament.teams,
+          status: cleanTournament.status,
+          awards: cleanTournament.awards,
         }),
       });
 
