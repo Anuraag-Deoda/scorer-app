@@ -506,11 +506,11 @@ function ScoreboardContent({
                 key={overNum}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="bg-white dark:bg-amber-900/20 rounded-lg p-4 border border-amber-100 dark:border-amber-800/50 hover:shadow-md transition-all"
+                className="bg-white dark:bg-amber-900/20 rounded-lg p-3 border border-amber-100 dark:border-amber-800/50 hover:shadow-md transition-all"
               >
-                <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-3">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-gradient-to-br from-amber-500 to-orange-500 text-white rounded-full flex items-center justify-center font-bold text-sm">
+                    <div className="w-8 h-8 bg-gradient-to-br from-amber-500 to-orange-500 text-white rounded-full flex items-center justify-center font-bold text-xs">
                       {overNum + 1}
                     </div>
                     <div>
@@ -524,15 +524,22 @@ function ScoreboardContent({
                       )}
                     </div>
                   </div>
+                  
+                  {/* Total runs in this over */}
+                  <div className="bg-amber-100 dark:bg-amber-800/50 px-3 py-1 rounded-full">
+                    <span className="text-xs font-semibold text-amber-800 dark:text-amber-200">
+                      {ballsByOver[overNum].reduce((total, ball) => total + ball.runs + ball.extras, 0)} runs
+                    </span>
+                  </div>
                 </div>
                 
-                <div className="grid grid-cols-6 gap-2">
+                <div className="grid grid-cols-6 gap-1.5">
                   {ballsByOver[overNum].map((ball, ballIndex) => (
                     <motion.div
                       key={ballIndex}
                       initial={{ scale: 1, opacity: 1 }}
                       animate={{ scale: 1, opacity: 1 }}
-                      className={`flex items-center justify-center h-10 w-10 rounded-lg font-bold text-sm border-2 transition-all hover:scale-110 ${
+                      className={`flex items-center justify-center h-8 w-8 rounded-md font-bold text-xs border transition-all hover:scale-105 ${
                         ball.event === "w"
                           ? "bg-red-500 text-white border-red-600 shadow-lg shadow-red-500/30"
                           : ""
@@ -980,55 +987,12 @@ function ScoreboardContent({
             </div>
           </motion.div>
         )}
-        {matchSituation.isChasing && (
-          <div className="relative bg-gradient-to-r from-blue-600 via-blue-700 to-blue-800 text-white overflow-hidden">
-            {/* Animated background pattern */}
-            <div className="absolute inset-0 opacity-30">
-              <div className="w-full h-full bg-white/5 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1)_1px,transparent_1px)] bg-[length:20px_20px]"></div>
-            </div>
-            
-            <div className="relative p-4 sm:p-6 text-center">
-              {match?.result ? (
-                <div className="space-y-2">
-                  <div className="inline-flex items-center gap-2 bg-white/20 rounded-full px-4 py-2">
-                    🏆 <span className="font-bold text-lg">MATCH RESULT</span>
-                  </div>
-                  <p className="font-bold text-xl sm:text-2xl text-white drop-shadow-sm">
-                    {`${match.result}`}
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  <div className="inline-flex items-center gap-2 bg-white/20 rounded-full px-4 py-2">
-                    ⚡ <span className="font-semibold text-sm uppercase tracking-wider">LIVE TARGET</span>
-                  </div>
-                  <div className="space-y-2">
-                    <p className="font-bold text-xl sm:text-3xl text-white drop-shadow-sm">
-                      {`${matchSituation.battingTeamName} need ${matchSituation.runsNeeded} runs in ${matchSituation.ballsRemaining} balls`}
-                    </p>
-                    {matchSituation.requiredRunRate !== undefined && (
-                      <div className="flex flex-col sm:flex-row sm:justify-center sm:gap-8 gap-2">
-                        <div className="bg-white/10 rounded-lg px-4 py-2 backdrop-blur-sm">
-                          <p className="text-blue-100 text-xs uppercase tracking-wide">Required Rate</p>
-                          <p className="font-bold text-lg text-white">{matchSituation.requiredRunRate.toFixed(2)}</p>
-                        </div>
-                        <div className="bg-white/10 rounded-lg px-4 py-2 backdrop-blur-sm">
-                          <p className="text-blue-100 text-xs uppercase tracking-wide">Current Rate</p>
-                          <p className="font-bold text-lg text-white">{matchSituation.currentRunRate?.toFixed(2)}</p>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
+        
         
         {/* Enhanced run rate display for both innings */}
         {match.status === 'inprogress' && !matchSituation.isChasing && (
           <div className="bg-gradient-to-r from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-900 border-b">
-            <div className="p-3 sm:p-4 text-center">
+            <div className="p-3 sm:p-4 text-center" style={{display: 'flex', justifyContent: 'space-between'}}>
               <div className="inline-flex items-center gap-2 bg-white/50 dark:bg-black/20 rounded-full px-4 py-2 mb-2">
                 📈 <span className="font-semibold text-sm uppercase tracking-wider">SCORING RATE</span>
               </div>
@@ -1061,7 +1025,7 @@ function ScoreboardContent({
                 </h4>
               </div>
               <p className="text-yellow-700 dark:text-yellow-300 text-sm mb-4">
-                Choose the player to bowl the next over.
+                Choose the player to bowl over {currentInnings.overs + 1}.{currentInnings.ballsThisOver} (End of over {currentInnings.overs})
               </p>
               <Select onValueChange={(val) => onBowlerChange(parseInt(val, 10))}>
                 <SelectTrigger className="w-[75%] mx-auto bg-white dark:bg-yellow-900/20 border-yellow-300 dark:border-yellow-600 hover:border-yellow-400 transition-colors">

@@ -29,6 +29,58 @@ function createTeam(id: number, name: string, players: Player[]): Team {
   };
 }
 
+// Helper function to ensure partnership consistency
+function ensurePartnershipConsistency(innings: Innings): void {
+  // Ensure the partnership always reflects the current batsmen on strike
+  if (innings.batsmanOnStrike !== -1 && innings.batsmanNonStrike !== -1) {
+    // Update partnership to maintain consistency with current strike order
+    innings.currentPartnership.batsman1 = innings.batsmanOnStrike;
+    innings.currentPartnership.batsman2 = innings.batsmanNonStrike;
+  }
+}
+
+// Helper function to repair and validate match state consistency
+export function repairMatchState(match: Match): Match {
+  const repairedMatch = JSON.parse(JSON.stringify(match));
+  
+  // Repair each innings
+  repairedMatch.innings.forEach((innings: Innings) => {
+    // Ensure partnership consistency
+    ensurePartnershipConsistency(innings);
+    
+    // Validate and fix batting order if needed
+    if (!Array.isArray(innings.battingOrder)) {
+      const playingXI = innings.battingTeam.players.filter((p: Player) => !p.isSubstitute || p.isImpactPlayer);
+      innings.battingOrder = playingXI.map(p => p.id);
+    }
+    
+    // Ensure current batsmen are in the batting order
+    if (innings.batsmanOnStrike !== -1 && !innings.battingOrder.includes(innings.batsmanOnStrike)) {
+      innings.battingOrder.push(innings.batsmanOnStrike);
+    }
+    if (innings.batsmanNonStrike !== -1 && !innings.battingOrder.includes(innings.batsmanNonStrike)) {
+      innings.battingOrder.push(innings.batsmanNonStrike);
+    }
+    
+    // Fix partnership if batsmen IDs don't match current strike
+    if (innings.currentPartnership.batsman1 !== innings.batsmanOnStrike || 
+        innings.currentPartnership.batsman2 !== innings.batsmanNonStrike) {
+      // Keep the current partnership stats but fix the batsman references
+      innings.currentPartnership.batsman1 = innings.batsmanOnStrike;
+      innings.currentPartnership.batsman2 = innings.batsmanNonStrike;
+    }
+  });
+  
+  // Repair super over innings if they exist
+  if (repairedMatch.superOver && repairedMatch.superOver.innings) {
+    repairedMatch.superOver.innings.forEach((innings: Innings) => {
+      ensurePartnershipConsistency(innings);
+    });
+  }
+  
+  return repairedMatch;
+}
+
 function createInnings(battingTeam: Team, bowlingTeam: Team): Innings {
   // Set initial batting status
   battingTeam.players.forEach((p, i) => {
@@ -360,6 +412,14 @@ function updateStats(match: Match, ball: BallDetails): Match {
 
     if (onStrike && ball.runs % 2 === 1 && isLegalBall) {
         [currentInnings.batsmanOnStrike, currentInnings.batsmanNonStrike] = [currentInnings.batsmanNonStrike, currentInnings.batsmanOnStrike];
+        
+        // Update partnership to maintain consistency with current strike
+        currentInnings.currentPartnership = {
+            batsman1: currentInnings.batsmanOnStrike,
+            batsman2: currentInnings.batsmanNonStrike,
+            runs: currentInnings.currentPartnership.runs,
+            balls: currentInnings.currentPartnership.balls
+        };
     }
     
     // Check for end of over
@@ -370,6 +430,14 @@ function updateStats(match: Match, ball: BallDetails): Match {
         // Change strike only if a wicket hasn't just fallen
         if (currentInnings.batsmanOnStrike !== -1) {
             [currentInnings.batsmanOnStrike, currentInnings.batsmanNonStrike] = [currentInnings.batsmanNonStrike, currentInnings.batsmanOnStrike];
+            
+            // Update partnership to maintain consistency with current strike after over change
+            currentInnings.currentPartnership = {
+                batsman1: currentInnings.batsmanOnStrike,
+                batsman2: currentInnings.batsmanNonStrike,
+                runs: currentInnings.currentPartnership.runs,
+                balls: currentInnings.currentPartnership.balls
+            };
         }
         
         // Check for maiden
@@ -379,7 +447,7 @@ function updateStats(match: Match, ball: BallDetails): Match {
             bowler.bowling.maidens++;
         }
         
-        // Reset bowler for next over
+        // Reset bowler for next over (only if match is still ongoing)
         if (currentInnings.overs < newMatch.oversPerInnings) {
             currentInnings.currentBowler = -1;
              // Clear field placements at the end of the over
@@ -411,6 +479,9 @@ function updateStats(match: Match, ball: BallDetails): Match {
     if (newMatch.currentInnings === 2 && currentInnings.score > newMatch.innings[0].score) {
         return finishMatch(newMatch);
     }
+    
+    // Ensure partnership consistency after every ball
+    ensurePartnershipConsistency(currentInnings);
 
     return newMatch;
 }
@@ -908,6 +979,9 @@ export function selectNextBatsman(match: Match, nextBatsmanId: number): Match | 
         runs: 0,
         balls: 0
     };
+    
+    // Ensure partnership consistency
+    ensurePartnershipConsistency(currentInnings);
 
     return newMatch;
 }

@@ -16,7 +16,6 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { useToast } from "@/hooks/use-toast"
 import { Undo, Flame, PlusCircle, Users, Bot, ChevronsRight, Target, RefreshCw } from "lucide-react"
 import ManagePlayersDialog from "./manage-players-dialog";
-import SimulateFiveOvers from "./simulate-five-overs";
 import { Label } from "./ui/label";
 import { Slider } from "./ui/slider";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose, DialogDescription } from "./ui/dialog";
@@ -166,6 +165,13 @@ export default function ScoringInterface({ match, setMatch, endMatch, playerStat
 
     newCurrentInnings.currentBowler = bowlerId;
     setMatch(newMatch);
+    
+    // Show success message
+    toast({ 
+      title: "Bowler Selected", 
+      description: `${newBowler?.name} will bowl the next over.`,
+      duration: 2000
+    });
   }
 
   const handleNextBatsmanSelection = (batsmanId: number) => {
@@ -418,40 +424,41 @@ export default function ScoringInterface({ match, setMatch, endMatch, playerStat
 
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <div className="lg:col-span-1 space-y-6">
-        <Card className="shadow-none border-0 bg-muted/40">
-          <CardHeader className="pb-3">
-            <CardTitle className="font-sans text-lg font-semibold text-center">Scoring Controls</CardTitle>
+    <div className="flex flex-col lg:flex-row min-h-screen lg:h-screen gap-4">
+      {/* Sticky Left Sidebar */}
+      <div className="lg:w-80 lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto">
+        <Card className="shadow-none border-0 bg-muted/40 h-full">
+          <CardHeader className="pb-2">
+            <CardTitle className="font-sans text-base font-semibold text-center">Scoring Controls</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-4 gap-2">
+          <CardContent className="space-y-3">
+            <div className="grid grid-cols-4 gap-1.5">
               {[0, 1, 2, 3].map(runs => (
-                <Button key={runs} onClick={() => handleEvent('run', runs)} className="h-14 text-xl font-bold" variant="secondary" disabled={scoringControlsDisabled}>
+                <Button key={runs} onClick={() => handleEvent('run', runs)} className="h-12 text-lg font-bold" variant="secondary" disabled={scoringControlsDisabled}>
                   {runs}
                 </Button>
               ))}
               {[4, 6].map(runs => (
-                <Button key={runs} onClick={() => handleEvent('run', runs)} className="h-14 text-xl font-bold col-span-2" variant={runs === 4 ? 'default' : 'default'} disabled={scoringControlsDisabled}>
+                <Button key={runs} onClick={() => handleEvent('run', runs)} className="h-12 text-lg font-bold col-span-2" variant={runs === 4 ? 'default' : 'default'} disabled={scoringControlsDisabled}>
                   {runs}
                 </Button>
               ))}
                <AlertDialog onOpenChange={(isOpen) => !isOpen && setWicketTaker({ type: '', fielderId: null })}>
                   <AlertDialogTrigger asChild>
-                    <Button variant="destructive" className="h-14 col-span-full text-lg" disabled={scoringControlsDisabled}>Wicket</Button>
+                    <Button variant="destructive" className="h-12 col-span-full text-base" disabled={scoringControlsDisabled}>Wicket</Button>
                   </AlertDialogTrigger>
                   {renderWicketDialog()}
                 </AlertDialog>
             </div>
-            <div className="grid grid-cols-4 gap-2">
-              <Button onClick={() => handleEvent('wd', 0, 1)} className="h-10 col-span-2 text-sm" variant="outline" disabled={scoringControlsDisabled}>Wide</Button>
-              <Button onClick={() => handleEvent('nb', 0, 1)} className="h-10 col-span-2 text-sm" variant="outline" disabled={scoringControlsDisabled}>No Ball</Button>
-              <Button onClick={() => handleEvent('lb', 0, 1)} className="h-10 col-span-2 text-sm" variant="outline" disabled={scoringControlsDisabled}>Leg Bye</Button>
-              <Button onClick={() => handleEvent('b', 0, 1)} className="h-10 col-span-2 text-sm" variant="outline" disabled={scoringControlsDisabled}>Bye</Button>
+            <div className="grid grid-cols-4 gap-1.5">
+              <Button onClick={() => handleEvent('wd', 0, 1)} className="h-8 col-span-2 text-xs" variant="outline" disabled={scoringControlsDisabled}>Wide</Button>
+              <Button onClick={() => handleEvent('nb', 0, 1)} className="h-8 col-span-2 text-xs" variant="outline" disabled={scoringControlsDisabled}>No Ball</Button>
+              <Button onClick={() => handleEvent('lb', 0, 1)} className="h-8 col-span-2 text-xs" variant="outline" disabled={scoringControlsDisabled}>Leg Bye</Button>
+              <Button onClick={() => handleEvent('b', 0, 1)} className="h-8 col-span-2 text-xs" variant="outline" disabled={scoringControlsDisabled}>Bye</Button>
             </div>
-             <Separator className="my-4"/>
-              <div className="space-y-2">
-                <Label htmlFor="ai-aggression">AI Aggression: {aiAggression.toFixed(1)}</Label>
+             <Separator className="my-2"/>
+              <div className="space-y-1">
+                <Label htmlFor="ai-aggression" className="text-xs">AI Aggression: {aiAggression.toFixed(1)}</Label>
                 <Slider
                   id="ai-aggression"
                   min={0.5}
@@ -459,15 +466,16 @@ export default function ScoringInterface({ match, setMatch, endMatch, playerStat
                   step={0.1}
                   value={[aiAggression]}
                   onValueChange={(value) => setAiAggression(value[0])}
+                  className="h-1"
                 />
               </div>
-              <Button onClick={handleSimulateOver} disabled={!canSimulate || isSimulating} className="w-full" size="lg">
-                <Bot className={`mr-2 h-5 w-5 ${isSimulating ? 'animate-spin' : ''}`} />
+              <Button onClick={handleSimulateOver} disabled={!canSimulate || isSimulating} className="w-full h-10" size="sm">
+                <Bot className={`mr-1 h-4 w-4 ${isSimulating ? 'animate-spin' : ''}`} />
                 {isSimulating ? "Simulating..." : "Simulate Over"}
               </Button>
                <Dialog open={isFieldEditorOpen} onOpenChange={setIsFieldEditorOpen}>
                   <DialogTrigger asChild>
-                      <Button variant="outline" className="w-full" disabled={isSimulating}><Target className="mr-2"/> Field Editor</Button>
+                      <Button variant="outline" className="w-full h-8 text-xs" disabled={isSimulating}><Target className="mr-1 h-3 w-3"/> Field Editor</Button>
                   </DialogTrigger>
                   <DialogContent className="sm:max-w-[800px]">
                       <DialogHeader>
@@ -515,11 +523,11 @@ export default function ScoringInterface({ match, setMatch, endMatch, playerStat
                   </DialogContent>
               </Dialog>
 
-             <div className="flex gap-3">
-                <Button onClick={handleUndo} className="w-full" variant="ghost" disabled={isSimulating}><Undo className="mr-2"/> Undo</Button>
+             <div className="grid grid-cols-2 gap-1.5">
+                <Button onClick={handleUndo} className="h-8 text-xs" variant="ghost" disabled={isSimulating}><Undo className="mr-1 h-3 w-3"/> Undo</Button>
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
-                    <Button variant="destructive" className="w-full" disabled={isSimulating}><Flame className="mr-2" /> End Match</Button>
+                    <Button variant="destructive" className="h-8 text-xs" disabled={isSimulating}><Flame className="mr-1 h-3 w-3" /> End</Button>
                   </AlertDialogTrigger>
                   <AlertDialogContent>
                     <AlertDialogHeader>
@@ -534,23 +542,21 @@ export default function ScoringInterface({ match, setMatch, endMatch, playerStat
                   </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>
-              <Button onClick={resetMatch} className="w-full" variant="outline" disabled={isSimulating}><RefreshCw className="mr-2"/> Reset Match</Button>
+              <Button onClick={resetMatch} className="h-8 text-xs col-span-2" variant="outline" disabled={isSimulating}><RefreshCw className="mr-1 h-3 w-3"/> Reset Match</Button>
              </div>
-               <div className="flex gap-3">
-                  <Button onClick={() => setIsManagePlayersOpen(true)} className="w-full" variant="outline" disabled={isSimulating}><Users className="mr-2"/> Manage Players</Button>
+               <div>
+                  <Button onClick={() => setIsManagePlayersOpen(true)} className="w-full h-8 text-xs" variant="outline" disabled={isSimulating}><Users className="mr-1 h-3 w-3"/> Manage Players</Button>
               </div>
           </CardContent>
         </Card>
         
       </div>
 
-      <div className="lg:col-span-2 space-y-6">
+      {/* Scrollable Center Content Area */}
+      <div className="flex-1 lg:overflow-y-auto lg:h-screen">
+        <div className="space-y-4">
         <Card className="text-center shadow-lg border-2 border-primary/20 bg-gradient-to-br from-primary/5 via-background to-secondary/5 overflow-hidden relative">
-          {/* Animated Background Pattern */}
-          <div className="absolute inset-0 opacity-5">
-            <div className="absolute top-0 left-1/4 w-32 h-32 bg-primary rounded-full blur-3xl animate-pulse"></div>
-            <div className="absolute bottom-0 right-1/4 w-24 h-24 bg-secondary rounded-full blur-3xl animate-pulse delay-1000"></div>
-          </div>
+  
           
           {/* Live Match Indicator */}
           {match.status === 'inprogress' && (
@@ -562,79 +568,87 @@ export default function ScoringInterface({ match, setMatch, endMatch, playerStat
           
           <CardHeader className="pb-4 pt-4 relative z-10">
               {/* Match Title */}
-              <div className="text-center mb-3">
+              <div className="text-center mb-2">
                 <div className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">
                   {match.status === 'superover' ? '🏏 Super Over' : `${match.oversPerInnings} Over Cricket Match`}
                 </div>
                 {match.status === 'finished' && (
-                  <div className="bg-green-100 dark:bg-green-900/50 border border-green-300 dark:border-green-700 rounded-lg px-4 py-2 mb-3">
-                    <p className="text-lg font-bold text-green-700 dark:text-green-300 animate-pulse">🏆 {match.result}</p>
+                  <div className="bg-green-100 dark:bg-green-900/50 border border-green-300 dark:border-green-700 rounded-lg px-3 py-1.5 mb-2">
+                    <p className="text-base font-bold text-green-700 dark:text-green-300 animate-pulse">🏆 {match.result}</p>
                   </div>
                 )}
               </div>
               
-              {/* Teams vs Section */}
-              <div className="flex items-center justify-center gap-6 mb-4">
-                {/* Team 1 */}
-                <motion.div 
-                  className="flex flex-col items-center gap-2 p-3 rounded-xl bg-gradient-to-b from-primary/10 to-primary/5 border border-primary/20 min-w-[120px]"
-                  whileHover={{ scale: 1.05 }}
-                  transition={{ type: "spring", stiffness: 400, damping: 17 }}
-                >
+              {/* Teams vs Section - Ultra Compact Layout */}
+              <div className="flex items-center justify-between px-3 py-2 bg-gradient-to-r from-muted/20 via-background to-muted/20 rounded-lg border">
+                {/* Team 1 - Compact */}
+                <div className="flex items-center gap-2">
                   {battingTeam.logo ? (
                     <img
                       src={battingTeam.logo}
                       alt={`${battingTeam.name} logo`}
-                      className="w-12 h-12 rounded-full border-2 border-primary/30 shadow-lg"
+                      className="w-6 h-6 rounded-full border border-primary/30"
                     />
                   ) : (
-                    <div className="w-12 h-12 bg-gradient-to-br from-primary to-primary/80 rounded-full flex items-center justify-center text-white text-lg font-bold shadow-lg">
+                    <div className="w-6 h-6 bg-gradient-to-br from-primary to-primary/80 rounded-full flex items-center justify-center text-white text-xs font-bold">
                       {battingTeam.name.charAt(0).toUpperCase()}
                     </div>
                   )}
-                  <span className="font-bold text-sm text-center leading-tight">{battingTeam.name}</span>
-                  <div className="text-xs text-muted-foreground font-medium">
-                    {currentInnings.battingTeam.id === battingTeam.id ? '🏏 Batting' : '🏐 Bowling'}
+                  <div>
+                    <div className="font-semibold text-sm truncate max-w-24">{battingTeam.name}</div>
                   </div>
-                </motion.div>
-                
-                {/* VS Badge */}
-                <div className="flex flex-col items-center gap-1">
-                  <div className="bg-gradient-to-r from-orange-500 to-red-500 text-white px-4 py-2 rounded-full font-bold text-sm shadow-lg border-2 border-white">
-                    VS
-                  </div>
-                  {match.currentInnings > 1 && match.status !== 'superover' && (
-                    <div className="text-xs text-muted-foreground font-medium">
-                      2nd Innings
-                    </div>
-                  )}
                 </div>
                 
-                {/* Team 2 */}
-                <motion.div 
-                  className="flex flex-col items-center gap-2 p-3 rounded-xl bg-gradient-to-b from-secondary/10 to-secondary/5 border border-secondary/20 min-w-[120px]"
-                  whileHover={{ scale: 1.05 }}
-                  transition={{ type: "spring", stiffness: 400, damping: 17 }}
-                >
+                {/* Compact Center Info */}
+                <div className="flex items-center gap-3">
+                  {/* Current Run Rate */}
+                  <div className="text-center">
+                    <div className="text-xs font-bold text-primary">
+                      RR: {(currentInnings.score / (currentInnings.overs + currentInnings.ballsThisOver / 6) || 0).toFixed(1)}
+                    </div>
+                    {match.currentInnings > 1 && match.status !== 'superover' && (
+                      <div className="text-xs text-orange-600 font-medium">
+                        Req: {(((match.innings[0].score + 1) - currentInnings.score) / ((match.oversPerInnings - currentInnings.overs - currentInnings.ballsThisOver / 6) || 1)).toFixed(1)}
+                      </div>
+                    )}
+                  </div>
+                  
+                  {/* VS Badge */}
+                  <div className="bg-gradient-to-r from-orange-500 to-red-500 text-white px-2 py-1 rounded-full font-bold text-xs">
+                    VS
+                  </div>
+                  
+                  {/* Innings Info */}
+                  <div className="text-center">
+                    <div className="text-xs font-medium text-muted-foreground">
+                      {match.currentInnings > 1 && match.status !== 'superover' ? '2nd Innings' : '1st Innings'}
+                    </div>
+                    {match.status === 'superover' && (
+                      <div className="text-xs font-bold text-red-500">SUPER OVER</div>
+                    )}
+                  </div>
+                </div>
+                
+                {/* Team 2 - Compact */}
+                <div className="flex items-center gap-2">
+                  <div>
+                    <div className="font-semibold text-sm truncate max-w-24 text-right">{bowlingTeam.name}</div>
+                  </div>
                   {bowlingTeam.logo ? (
                     <img
                       src={bowlingTeam.logo}
                       alt={`${bowlingTeam.name} logo`}
-                      className="w-12 h-12 rounded-full border-2 border-secondary/30 shadow-lg"
+                      className="w-6 h-6 rounded-full border border-secondary/30"
                     />
                   ) : (
-                    <div className="w-12 h-12 bg-gradient-to-br from-secondary to-secondary/80 rounded-full flex items-center justify-center text-white text-lg font-bold shadow-lg">
+                    <div className="w-6 h-6 bg-gradient-to-br from-secondary to-secondary/80 rounded-full flex items-center justify-center text-white text-xs font-bold">
                       {bowlingTeam.name.charAt(0).toUpperCase()}
                     </div>
                   )}
-                  <span className="font-bold text-sm text-center leading-tight">{bowlingTeam.name}</span>
-                  <div className="text-xs text-muted-foreground font-medium">
-                    {currentInnings.bowlingTeam.id === bowlingTeam.id ? '🏐 Bowling' : '🏏 Batting'}
-                  </div>
-                </motion.div>
+                </div>
               </div>
           </CardHeader>
-          <CardContent className="p-6 space-y-6 relative z-10">
+          <CardContent className="p-4 space-y-4 relative z-10">
             {/* Main Score Display */}
             <div className="relative">
               {/* Score Background Effect */}
@@ -643,7 +657,7 @@ export default function ScoringInterface({ match, setMatch, endMatch, playerStat
               <div className="flex justify-center items-center gap-8 relative">
                 {/* Current Team Score */}
                 <motion.div 
-                  className="text-center p-6 rounded-2xl bg-gradient-to-br from-primary/10 to-primary/5 border-2 border-primary/20 shadow-xl backdrop-blur-sm"
+                  className="text-center p-4 rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 border-2 border-primary/20 shadow-xl backdrop-blur-sm"
                   initial={{ scale: 0.9, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                   transition={{ duration: 0.5 }}
@@ -653,20 +667,20 @@ export default function ScoringInterface({ match, setMatch, endMatch, playerStat
                     <p className="text-sm font-bold text-primary uppercase tracking-wider">{battingTeam.name}</p>
                   </div>
                   <div className="relative">
-                    <p className="font-bold text-7xl font-mono bg-gradient-to-r from-primary to-primary/80 bg-clip-text text-transparent flex items-baseline justify-center gap-2">
+                    <p className="font-bold text-5xl font-mono bg-gradient-to-r from-primary to-primary/80 bg-clip-text text-transparent flex items-baseline justify-center gap-2">
                       <span>{currentInnings.score}</span>
-                      <span className="text-4xl text-destructive/90 font-sans">/{currentInnings.wickets}</span>
+                      <span className="text-3xl text-destructive/90 font-sans">/{currentInnings.wickets}</span>
                     </p>
                     <div className="absolute -bottom-1 left-1/2 transform -translate-x-1/2 w-16 h-1 bg-gradient-to-r from-primary to-secondary rounded-full"></div>
                   </div>
-                  <div className="mt-3 flex items-center justify-center gap-2">
-                    <div className="bg-muted/50 px-3 py-1 rounded-full">
-                      <p className="font-mono text-sm text-muted-foreground">
+                  <div className="mt-2 flex items-center justify-center gap-2">
+                    <div className="bg-muted/50 px-2 py-1 rounded-full">
+                      <p className="font-mono text-xs text-muted-foreground">
                         <span className="font-bold">{currentInnings.overs}.{currentInnings.ballsThisOver}</span> overs
                       </p>
                     </div>
                     {currentInnings.overs < match.oversPerInnings && (
-                      <div className="bg-blue-100 dark:bg-blue-900/50 px-3 py-1 rounded-full">
+                      <div className="bg-blue-100 dark:bg-blue-900/50 px-2 py-1 rounded-full">
                         <p className="text-xs font-medium text-blue-700 dark:text-blue-300">
                           {((match.oversPerInnings - currentInnings.overs - (currentInnings.ballsThisOver / 6)) * 6).toFixed(0)} balls left
                         </p>
@@ -740,12 +754,15 @@ export default function ScoringInterface({ match, setMatch, endMatch, playerStat
                       <p className="text-xl font-bold text-emerald-800 dark:text-emerald-200">
                         {onStrikeBatsman?.batting.runs} <span className="text-sm text-muted-foreground">({onStrikeBatsman?.batting.ballsFaced})</span>
                       </p>
-                      <div className="flex items-center gap-2 text-xs">
+                      <div className="flex items-center gap-1 text-xs">
                         <span className="bg-yellow-100 dark:bg-yellow-900/50 text-yellow-700 dark:text-yellow-300 px-1 rounded">
                           {onStrikeBatsman?.batting.fours}×4
                         </span>
                         <span className="bg-orange-100 dark:bg-orange-900/50 text-orange-700 dark:text-orange-300 px-1 rounded">
                           {onStrikeBatsman?.batting.sixes}×6
+                        </span>
+                        <span className="bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 px-1 rounded font-medium">
+                          SR: {onStrikeBatsman?.batting.ballsFaced ? ((onStrikeBatsman?.batting.runs / onStrikeBatsman?.batting.ballsFaced) * 100).toFixed(0) : '0'}
                         </span>
                       </div>
                     </div>
@@ -773,12 +790,15 @@ export default function ScoringInterface({ match, setMatch, endMatch, playerStat
                       <p className="text-xl font-bold text-blue-800 dark:text-blue-200">
                         {nonStrikeBatsman?.batting.runs} <span className="text-sm text-muted-foreground">({nonStrikeBatsman?.batting.ballsFaced})</span>
                       </p>
-                      <div className="flex items-center gap-2 text-xs">
+                      <div className="flex items-center gap-1 text-xs">
                         <span className="bg-yellow-100 dark:bg-yellow-900/50 text-yellow-700 dark:text-yellow-300 px-1 rounded">
                           {nonStrikeBatsman?.batting.fours}×4
                         </span>
                         <span className="bg-orange-100 dark:bg-orange-900/50 text-orange-700 dark:text-orange-300 px-1 rounded">
                           {nonStrikeBatsman?.batting.sixes}×6
+                        </span>
+                        <span className="bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 px-1 rounded font-medium">
+                          SR: {nonStrikeBatsman?.batting.ballsFaced ? ((nonStrikeBatsman?.batting.runs / nonStrikeBatsman?.batting.ballsFaced) * 100).toFixed(0) : '0'}
                         </span>
                       </div>
                     </div>
@@ -807,10 +827,10 @@ export default function ScoringInterface({ match, setMatch, endMatch, playerStat
                         <p className="text-xl font-bold text-red-800 dark:text-red-200">
                           {currentBowler?.bowling.wickets}/{currentBowler?.bowling.runsConceded}
                         </p>
-                        <p className="text-sm text-muted-foreground">
-                          {Math.floor(currentBowler?.bowling.ballsBowled/6)}.{currentBowler?.bowling.ballsBowled % 6} overs
-                        </p>
-                        <div className="flex items-center gap-2 text-xs">
+                        <div className="flex items-center gap-1 text-xs">
+                          <span className="bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300 px-1 rounded">
+                            {Math.floor(currentBowler?.bowling.ballsBowled/6)}.{currentBowler?.bowling.ballsBowled % 6} ov
+                          </span>
                           <span className="bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300 px-1 rounded font-medium">
                             Eco: {currentBowler?.bowling.economyRate.toFixed(1)}
                           </span>
@@ -843,11 +863,13 @@ export default function ScoringInterface({ match, setMatch, endMatch, playerStat
                       <p className="text-xl font-bold text-purple-800 dark:text-purple-200">
                         {currentInnings.currentPartnership.runs}
                       </p>
-                      <p className="text-sm text-muted-foreground">
-                        {currentInnings.currentPartnership.balls} balls
-                      </p>
-                      <div className="text-xs text-purple-600 dark:text-purple-400 font-medium">
-                        Run Rate: {(currentInnings.currentPartnership.runs / (currentInnings.currentPartnership.balls / 6) || 0).toFixed(1)}
+                      <div className="flex items-center gap-1 text-xs">
+                        <span className="bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300 px-1 rounded">
+                          {currentInnings.currentPartnership.balls} balls
+                        </span>
+                        <span className="bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300 px-1 rounded font-medium">
+                          RR: {currentInnings.currentPartnership.balls > 0 ? (currentInnings.currentPartnership.runs / (currentInnings.currentPartnership.balls / 6)).toFixed(1) : '0.0'}
+                        </span>
                       </div>
                     </div>
                     <div className="mt-2 h-1.5 bg-purple-100 dark:bg-purple-900/50 rounded-full overflow-hidden">
@@ -893,12 +915,8 @@ export default function ScoringInterface({ match, setMatch, endMatch, playerStat
             <CommentaryGenerator match={match} commentary={commentary} setCommentary={setCommentary} onGenerateCommentary={() => handleGenerateCommentary(match, match.innings[match.currentInnings - 1].timeline[match.innings[match.currentInnings - 1].timeline.length - 1])} />
         </div>
         
-        {/* 5-Over AI Simulation */}
-        <SimulateFiveOvers 
-          match={match}
-          currentInnings={currentInnings}
-          onMatchUpdate={setMatch}
-        />
+       
+        </div>
       </div>
       <ManagePlayersDialog
         isOpen={isManagePlayersOpen}

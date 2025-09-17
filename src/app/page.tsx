@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import type { Match, MatchSettings, Player, Tournament, Team } from '@/types';
-import { createMatch } from '@/lib/cricket-logic';
+import { createMatch, repairMatchState } from '@/lib/cricket-logic';
 import NewMatchForm from '@/components/new-match-form';
 import ScoringInterface from '@/components/scoring-interface';
 import TournamentCreationForm from '@/components/tournament-creation-form';
@@ -15,10 +15,29 @@ import { CricketBallIcon } from '@/components/icons';
 import { useToast } from "@/hooks/use-toast"
 import PlayerRatingsDialog from '@/components/player-ratings-dialog';
 
+// Utility to strip base64/logo fields from match data before localStorage
+function stripBase64FieldsFromMatch(match: Match): Match {
+  if (!match || !match.teams) return match;
+  
+  return {
+    ...match,
+    teams: match.teams.map(team => {
+      const { logo, ...rest } = team;
+      // Only keep logo if it's a URL (not base64)
+      return {
+        ...rest,
+        ...(logo && typeof logo === "string" && !logo.startsWith("data:")
+          ? { logo }
+          : {}),
+      };
+    }) as [Team, Team],
+  };
+}
+
 // Utility to strip base64/logo fields from teams/players before sending to API
-function stripBase64FieldsFromTournament(tournament) {
+function stripBase64FieldsFromTournament(tournament: Tournament): Tournament {
   // Remove base64 from teams
-  const cleanTeams = (tournament.teams || []).map(team => {
+      const cleanTeams = (tournament.teams || []).map((team: any) => {
     const { logo, ...rest } = team;
     // Only keep logo if it's a URL (not base64)
     return {
@@ -27,13 +46,13 @@ function stripBase64FieldsFromTournament(tournament) {
     };
   });
   // Remove base64 from matches' teams if present
-  const cleanMatches = (tournament.matches || []).map(match => {
+  const cleanMatches = (tournament.matches || []).map((match: any) => {
     // If match.matchData exists, clean its teams as well
     let cleanMatchData = match.matchData;
     if (match.matchData && Array.isArray(match.matchData.teams)) {
       cleanMatchData = {
         ...match.matchData,
-        teams: match.matchData.teams.map(team => {
+        teams: match.matchData.teams.map((team: any) => {
           const { logo, ...rest } = team;
           return {
             ...rest,
@@ -80,7 +99,10 @@ export default function Home() {
     try {
       const savedMatch = localStorage.getItem(LOCAL_STORAGE_KEY);
       if (savedMatch) {
-        setMatch(JSON.parse(savedMatch));
+        const parsedMatch = JSON.parse(savedMatch);
+        // Repair any inconsistent match state
+        const repairedMatch = repairMatchState(parsedMatch);
+        setMatch(repairedMatch);
       }
     } catch (error) {
       console.error("Failed to load data from local storage", error);
@@ -98,7 +120,9 @@ export default function Home() {
   useEffect(() => {
     if (match) {
       try {
-        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(match));
+        // Strip base64 logo data before saving to localStorage
+        const cleanMatch = stripBase64FieldsFromMatch(match);
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(cleanMatch));
       } catch (error) {
         console.error("Failed to save match to local storage", error);
         toast({
@@ -272,7 +296,6 @@ export default function Home() {
           tournament={currentTournament}
           onTournamentUpdate={handleTournamentUpdate}
           onBackToTournaments={handleBackToTournaments}
-          players={players}
         />
       </main>
     );
@@ -296,7 +319,13 @@ export default function Home() {
 
         <TabsContent value="matches" className="space-y-4">
           {match ? (
-            <ScoringInterface match={match} setMatch={setMatch} endMatch={handleEndMatch} />
+            <ScoringInterface 
+              match={match} 
+              setMatch={setMatch} 
+              endMatch={handleEndMatch} 
+              playerStats={[]} 
+              tournament={null} 
+            />
           ) : (
             <>
               <Card className="max-w-2xl mx-auto shadow-lg bg-card/50 border-primary/20">

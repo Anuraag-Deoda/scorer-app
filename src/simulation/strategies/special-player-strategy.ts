@@ -14,7 +14,7 @@ export class SpecialPlayerStrategy implements SimulationStrategy {
     const nonStrikerName = context.nonStriker.name;
     const bowlerName = context.bowler.name;
     // const specialPlayerNames = ['Vicky', 'Sonal J', 'Harshal'];
-   const specialPlayerNames = ['Pratik', 'IT Prthamesh',  'Ruda', 'Sandesh'];
+   const specialPlayerNames = ['Sonal J', 'IT Prthamesh',  'Priynka', 'Venu'];
 
     return (
       specialPlayerNames.includes(strikerName) ||
@@ -33,25 +33,25 @@ export class SpecialPlayerStrategy implements SimulationStrategy {
 
     for (let i = 0; i < 6; i++) {
       let outcome: BallOutcome;
-      if (context.bowler.name === 'Prat.001k') {
+      if (context.bowler.name === '') {
         outcome = this.simulateHarshalBowling();
-      } else if (context.bowler.name === 'Sonal J') {
+      } else if (context.bowler.name === 'Sona J') {
         outcome = this.simulateHarshalBowling();
       } else if (context.bowler.name === 'Wsique Shaikh') {
         outcome = this.simulateHarshalBowling();
       } else if (context.bowler.name === 'IT Prathamesh') {
         outcome = this.simulateHarshalBowling();
-      }else if (context.bowler.name === 'rahul') {
+      }else if (context.bowler.name === 'Sonal J') {
         outcome = this.simulatePrashantBowling();
       }else if (context.bowler.name === 'Prashant') {
         outcome = this.simulatePrashantBowling();
-      }else if (onStrike.name === 'Anish') {
+      }else if (onStrike.name === 'Priyanka') {
         outcome = this.simulateAnuraagBatting();
-      } else if (onStrike.name === 'Ruzda') {
+      } else if (onStrike.name === 'imran k') {
         outcome = this.simulateAnuraagBatting();
       } else if (onStrike.name === 'Aasif') {
         outcome = this.simulateHarshalBatting();
-      } else if (onStrike.name === 'nitin s') {
+      } else if (onStrike.name === 'Prathamesh D') {
         outcome = this.simulatePrashantBatting();
       } else {
         // Default for non-special players facing a non-special bowler

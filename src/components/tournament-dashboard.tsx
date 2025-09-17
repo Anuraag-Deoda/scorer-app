@@ -78,6 +78,7 @@ import { updatePlayerHistoriesFromMatch } from "@/lib/player-stats-store";
 import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
 import { getImage, setImage } from "@/lib/image-cache";
+import { stripBase64FieldsFromMatch } from "@/utils/storage-utils";
 // Utility to strip base64/logo fields from teams/players before sending to API
 
 const TEAM_THEMES = {
@@ -572,7 +573,7 @@ const EnhancedTournamentOverview: React.FC<{
                 <div className="relative h-auto bg-gradient-to-br from-orange-100 to-orange-200 rounded-lg overflow-hidden">
                   {getCardImage('orangeCap', leaderboards.byRuns[0]) ? (
                     <img 
-                      src={getCardImage('orangeCap', leaderboards.byRuns[0])} 
+                      src={getCardImage('orangeCap', leaderboards.byRuns[0]) || ''} 
                       alt={`${leaderboards.byRuns[0].playerName} Orange Cap card`}
                       className="w-full h-full object-cover"
                     />
@@ -1301,18 +1302,63 @@ export default function TournamentDashboard({
   const autoSaveMatch = (matchData: Match) => {
     if (!matchData || !currentTournamentMatchId) return;
 
+    // Strip base64 logo data before saving to localStorage
+    const cleanMatchData = stripBase64FieldsFromMatch(matchData);
+
     // Save to localStorage as backup
     const matchBackup = {
       tournamentId: tournament.id,
       matchId: currentTournamentMatchId,
-      matchData: matchData,
+      matchData: cleanMatchData,
       timestamp: new Date().toISOString(),
     };
 
-    localStorage.setItem(
-      `match_backup_${tournament.id}_${currentTournamentMatchId}`,
-      JSON.stringify(matchBackup)
-    );
+    try {
+      localStorage.setItem(
+        `match_backup_${tournament.id}_${currentTournamentMatchId}`,
+        JSON.stringify(matchBackup)
+      );
+      console.log(`Match backup saved successfully. Size: ${JSON.stringify(matchBackup).length} characters`);
+    } catch (error) {
+      console.error("Failed to save match backup to localStorage:", error);
+      if (error instanceof Error && error.name === 'QuotaExceededError') {
+        // Try to clear old backups and retry
+        const keys = Object.keys(localStorage);
+        const matchBackupKeys = keys.filter(key => key.startsWith('match_backup_'));
+        
+        // Remove old match backups (keep only the 3 most recent)
+        if (matchBackupKeys.length > 3) {
+          const sortedKeys = matchBackupKeys.sort();
+          const keysToRemove = sortedKeys.slice(0, sortedKeys.length - 3);
+          keysToRemove.forEach(key => {
+            localStorage.removeItem(key);
+            console.log(`Removed old backup: ${key}`);
+          });
+          
+          // Try saving again
+          try {
+            localStorage.setItem(
+              `match_backup_${tournament.id}_${currentTournamentMatchId}`,
+              JSON.stringify(matchBackup)
+            );
+            console.log("Match backup saved after cleanup");
+          } catch (retryError) {
+            console.error("Failed to save even after cleanup:", retryError);
+            toast({
+              variant: "destructive",
+              title: "Storage Full",
+              description: "Unable to save match backup. Consider clearing browser storage.",
+            });
+          }
+        } else {
+          toast({
+            variant: "destructive",
+            title: "Storage Full",
+            description: "Unable to save match backup. Browser storage quota exceeded.",
+          });
+        }
+      }
+    }
 
     // Update tournament match data
     const updatedMatches = tournament.matches.map((m) =>
@@ -2033,18 +2079,33 @@ export default function TournamentDashboard({
   const pauseMatch = () => {
     if (!currentMatch) return;
 
+    // Strip base64 logo data before saving to localStorage
+    const cleanMatchData = stripBase64FieldsFromMatch(currentMatch);
+
     // Save current match data to localStorage as backup
     const matchBackup = {
       tournamentId: tournament.id,
       matchId: currentMatch.id,
-      matchData: currentMatch,
+      matchData: cleanMatchData,
       timestamp: new Date().toISOString(),
     };
 
-    localStorage.setItem(
-      `match_backup_${tournament.id}_${currentMatch.id}`,
-      JSON.stringify(matchBackup)
-    );
+    try {
+      localStorage.setItem(
+        `match_backup_${tournament.id}_${currentMatch.id}`,
+        JSON.stringify(matchBackup)
+      );
+      console.log(`Match pause backup saved successfully`);
+    } catch (error) {
+      console.error("Failed to save pause backup to localStorage:", error);
+      if (error instanceof Error && error.name === 'QuotaExceededError') {
+        toast({
+          variant: "destructive",
+          title: "Storage Full",
+          description: "Unable to save match backup. Browser storage quota exceeded.",
+        });
+      }
+    }
 
     // Update tournament match with current data
     const updatedMatches = tournament.matches.map((m) =>
