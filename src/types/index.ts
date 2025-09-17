@@ -60,6 +60,7 @@ export interface Player {
 export interface Team {
   id: number;
   name: string;
+  logo?: string; // Team logo URL (SVG or PNG)
   players: Player[];
   impactPlayerUsed?: boolean;
   points?: number;
@@ -283,6 +284,7 @@ export interface PlayerStats {
   economyRate: number;
   bestBowling?: string;
   bestBatting?: number;
+  explosiveness?: number;
 }
 
 export interface TournamentTeam {

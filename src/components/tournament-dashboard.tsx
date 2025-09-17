@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -77,6 +77,7 @@ import TournamentAuction from "./tournament-auction";
 import { updatePlayerHistoriesFromMatch } from "@/lib/player-stats-store";
 import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
+import { getImage, setImage } from "@/lib/image-cache";
 // Utility to strip base64/logo fields from teams/players before sending to API
 
 const TEAM_THEMES = {
@@ -119,10 +120,10 @@ const TEAM_THEMES = {
 };
 
 // Card generation prompts optimized for GPT-Image-1
-const generateCardPrompt = (category, player, teamCode) => {
-  const team = TEAM_THEMES[teamCode] || TEAM_THEMES['KB'];
+const generateCardPrompt = (category: string, player: any, teamCode: string) => {
+  const team = TEAM_THEMES[teamCode as keyof typeof TEAM_THEMES] || TEAM_THEMES['KB'];
   
-  const basePrompts = {
+  const basePrompts: { [key: string]: string } = {
     purpleCap: `Create a premium cricket trading card in portrait format for ${player.playerName}, jersey number ${Math.floor(Math.random() * 99) + 1}, representing ${team.name} (${teamCode}), inspired by ${team.inspiration}.
 
 DESIGN: Gold premium trading card with purple energy aura highlighting Purple Cap dominance. Background features ${team.colors} with swirling purple lightning effects. Player shown in aggressive bowling action with team jersey clearly visible.
@@ -189,13 +190,17 @@ CARD LAYOUT: Sleek metallic trading card with precision engineering theme, portr
 
 // GPT-Image-1 Service with correct parameters
 class ImageGenerationService {
+  apiKey: string;
+  baseUrl: string;
+  generateQueue: Map<string, Promise<any>>;
+
   constructor() {
     this.apiKey = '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';
     this.baseUrl = 'https://api.openai.com/v1/images/generations';
     this.generateQueue = new Map();
   }
 
-  async generateImage(prompt, category, playerId) {
+  async generateImage(prompt: string, category: string, playerId: number) {
     const cacheKey = `${category}-${playerId}`;
     
     if (this.generateQueue.has(cacheKey)) {
@@ -215,7 +220,7 @@ class ImageGenerationService {
     }
   }
 
-  async _generateImageInternal(prompt) {
+  async _generateImageInternal(prompt: string) {
     try {
       const response = await fetch(this.baseUrl, {
         method: 'POST',
@@ -242,7 +247,7 @@ class ImageGenerationService {
       }
 
       const data = await response.json();
-      console.log('GPT-Image-1 API Success - Base64 received');
+      ////console.log('GPT-Image-1 API Success - Base64 received');
       
       // GPT-Image-1 returns base64 data
       return `data:image/png;base64,${data.data[0].b64_json}`;
@@ -257,37 +262,48 @@ class ImageGenerationService {
 const imageService = new ImageGenerationService();
 
 // Custom hook for managing card images
-const useCardImages = (awards, leaderboards) => {
-  const [cardImages, setCardImages] = useState({});
-  const [loadingStates, setLoadingStates] = useState({});
-  const [previousTopPlayers, setPreviousTopPlayers] = useState({});
+const useCardImages = (tournament: Tournament, awards: any, leaderboards: any) => {
+  const [cardImages, setCardImages] = useState<{ [key: string]: string }>({});
+  const [loadingStates, setLoadingStates] = useState<{ [key: string]: boolean }>({});
+  const isMounted = useRef(true);
 
-  const updateLoadingState = (category, isLoading) => {
-    setLoadingStates(prev => ({ ...prev, [category]: isLoading }));
-  };
+  useEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
 
-  const generateCardImage = useCallback(async (category, player, teamCode) => {
-    if (!player) return;
+  const generateCardImage = useCallback(async (category: string, player: PlayerStats, teamCode: string) => {
+    if (!player || !isMounted.current) return;
 
-    const cacheKey = `${category}-${player.playerId}`;
-    
-    if (loadingStates[category] || cardImages[cacheKey]) return;
+    const cacheKey = `t_${tournament.id}_p_${player.playerId}_c_${category}`;
+    if (cardImages[cacheKey]) return;
 
-    updateLoadingState(category, true);
+    setLoadingStates(prev => ({ ...prev, [category]: true }));
 
     try {
+      const cachedImage = await getImage(cacheKey);
+      if (cachedImage && isMounted.current) {
+        setCardImages(prev => ({ ...prev, [cacheKey]: cachedImage }));
+        return;
+      }
+
       const prompt = generateCardPrompt(category, player, teamCode);
-      console.log(`Generating ${category} card for ${player.playerName}...`);
       const imageUrl = await imageService.generateImage(prompt, category, player.playerId);
-      
-      setCardImages(prev => ({ ...prev, [cacheKey]: imageUrl }));
-      console.log(`Successfully generated ${category} card for ${player.playerName}`);
+
+      if (isMounted.current) {
+        setCardImages(prev => ({ ...prev, [cacheKey]: imageUrl }));
+        await setImage(cacheKey, imageUrl);
+      }
     } catch (error) {
       console.error(`Failed to generate ${category} card for ${player.playerName}:`, error);
     } finally {
-      updateLoadingState(category, false);
+      if (isMounted.current) {
+        setLoadingStates(prev => ({ ...prev, [category]: false }));
+      }
     }
-  }, [cardImages, loadingStates]);
+  }, [cardImages]);
 
   useEffect(() => {
     const currentTopPlayers = {
@@ -295,26 +311,19 @@ const useCardImages = (awards, leaderboards) => {
       orangeCap: leaderboards.byRuns?.[0],
       explosiveBatsman: awards.explosiveBatsman,
       bestAvgBatsman: awards.bestAvgBatsman,
-      bestAvgBowler: awards.bestAvgBowler
+      bestAvgBowler: awards.bestAvgBowler,
     };
 
     Object.entries(currentTopPlayers).forEach(([category, player]) => {
-      if (!player) return;
-      
-      const previousPlayer = previousTopPlayers[category];
-      const hasChanged = !previousPlayer || previousPlayer.playerId !== player.playerId;
-      
-      if (hasChanged) {
-        const teamCode = player.teamName?.split(' ').map(word => word[0]).join('') || 'KB';
-        generateCardImage(category, player, teamCode);
+      if (player) {
+        const teamCode = player.teamName?.split(' ').map((word: string) => word[0]).join('') || 'KB';
+        generateCardImage(category, player as PlayerStats, teamCode);
       }
     });
+  }, [awards, leaderboards, generateCardImage]);
 
-    setPreviousTopPlayers(currentTopPlayers);
-  }, [awards, leaderboards, generateCardImage, previousTopPlayers]);
-
-  const refreshCardImage = useCallback(async (category, player, teamCode) => {
-    const cacheKey = `${category}-${player.playerId}`;
+  const refreshCardImage = useCallback(async (category: string, player: PlayerStats, teamCode: string) => {
+    const cacheKey = `t_${tournament.id}_p_${player.playerId}_c_${category}`;
     
     setCardImages(prev => {
       const newImages = { ...prev };
@@ -323,22 +332,32 @@ const useCardImages = (awards, leaderboards) => {
     });
 
     await generateCardImage(category, player, teamCode);
-  }, [generateCardImage]);
+  }, [generateCardImage, tournament.id]);
 
   return { cardImages, loadingStates, refreshCardImage, generateCardImage };
 };
 // Enhanced TabsContent component with Cricket Attax cards
-const EnhancedTournamentOverview = ({ tournament, awards, leaderboards, lastFinished, lastMatchFantasy, tournamentFantasy, normalize, computeFantasyPointsForMatch }) => {
-  const { cardImages, loadingStates, refreshCardImage, generateCardImage } = useCardImages(awards, leaderboards);
+const EnhancedTournamentOverview: React.FC<{
+  tournament: Tournament;
+  awards: any;
+  leaderboards: any;
+  lastFinished: any;
+  lastMatchFantasy: any;
+  tournamentFantasy: any;
+  normalize: any;
+  computeFantasyPointsForMatch: any;
+}> = ({ tournament, awards, leaderboards, lastFinished, lastMatchFantasy, tournamentFantasy, normalize, computeFantasyPointsForMatch }) => {
+  const { cardImages, loadingStates, refreshCardImage, generateCardImage } = useCardImages(tournament, awards, leaderboards);
 
-  const getCardImage = (category, player) => {
+  const getCardImage = (category: string, player: PlayerStats) => {
     if (!player) return null;
-    return cardImages[`${category}-${player.playerId}`];
+    const cacheKey = `t_${tournament.id}_p_${player.playerId}_c_${category}`;
+    return cardImages[cacheKey];
   };
 
-  const CardWithImage = ({ title, player, category, iconColor }) => {
-    const teamCode = player?.teamName?.split(' ').map(word => word[0]).join('') || 'KB';
-    const cardImage = getCardImage(category, player);
+  const CardWithImage = ({ title, player, category, iconColor }: { title: string; player: PlayerStats | null; category: string; iconColor: string }) => {
+    const teamCode = player?.teamName?.split(' ').map((word: string) => word[0]).join('') || 'KB';
+    const cardImage = getCardImage(category, player as PlayerStats);
     const isLoading = loadingStates[category];
 
     return (
@@ -399,7 +418,7 @@ const EnhancedTournamentOverview = ({ tournament, awards, leaderboards, lastFini
                 <div className="text-right">
                   {category === 'explosiveBatsman' && (
                     <>
-                      <p className="font-semibold">{(player.explosiveness * 100).toFixed(1)} EI</p>
+                      <p className="font-semibold">{((player.explosiveness || 0) * 100).toFixed(1)} EI</p>
                       <p className="text-muted-foreground">{player.fours}x4, {player.sixes}x6</p>
                     </>
                   )}
@@ -436,7 +455,7 @@ const EnhancedTournamentOverview = ({ tournament, awards, leaderboards, lastFini
         <CardContent>
           <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
             {['explosiveBatsman', 'bestAvgBatsman', 'bestAvgBowler', 'orangeCap', 'purpleCap'].map(category => {
-              const player = category === 'orangeCap' ? leaderboards.byRuns?.[0] : 
+              const player = category === 'orangeCap' ? leaderboards.byRuns?.[0] :
                            category === 'purpleCap' ? leaderboards.byWkts?.[0] :
                            awards[category];
               
@@ -445,8 +464,8 @@ const EnhancedTournamentOverview = ({ tournament, awards, leaderboards, lastFini
                   key={category}
                   onClick={() => {
                     if (player) {
-                      const teamCode = player.teamName?.split(' ').map(word => word[0]).join('') || 'KB';
-                      console.log(`Manual generation for ${category}:`, player.playerName);
+                      const teamCode = player.teamName?.split(' ').map((word: string) => word[0]).join('') || 'KB';
+                      ////console.log(`Manual generation for ${category}:`, player.playerName);
                       generateCardImage(category, player, teamCode);
                     }
                   }}
@@ -482,10 +501,10 @@ const EnhancedTournamentOverview = ({ tournament, awards, leaderboards, lastFini
             <div>
               <h3 className="font-semibold mb-2">Teams</h3>
               <div className="grid grid-cols-2 gap-2">
-                {tournament.teams.map(team => (
+                {tournament.teams.map((team: TournamentTeam) => (
                   <div key={team.id} className="flex items-center gap-2">
                     {team.logo ? (
-                      <img src={team.logo} alt={`${team.name} logo`} className="w-5 h-5 rounded" />
+                      <img src={team.logo as string} alt={`${team.name} logo`} className="w-5 h-5 rounded" />
                     ) : (
                       <div className="w-5 h-5 bg-muted rounded-full flex items-center justify-center text-xs font-bold">
                         {team.name.charAt(0).toUpperCase()}
@@ -533,7 +552,7 @@ const EnhancedTournamentOverview = ({ tournament, awards, leaderboards, lastFini
               </div>
               {leaderboards.byRuns[0] && (
                 <button
-                  onClick={() => refreshCardImage('orangeCap', leaderboards.byRuns[0], leaderboards.byRuns[0].teamName?.split(' ').map(word => word[0]).join('') || 'KB')}
+                  onClick={() => refreshCardImage('orangeCap', leaderboards.byRuns[0], leaderboards.byRuns[0].teamName?.split(' ').map((word: string) => word[0]).join('') || 'KB')}
                   disabled={loadingStates.orangeCap}
                   className="p-1 hover:bg-gray-100 rounded"
                   title="Regenerate Orange Cap card"
@@ -576,7 +595,7 @@ const EnhancedTournamentOverview = ({ tournament, awards, leaderboards, lastFini
               </div>
             )}
             <div className="space-y-2">
-              {leaderboards.byRuns.map((player, index) => (
+              {leaderboards.byRuns.map((player: PlayerStats, index: number) => (
                 <div key={player.playerId} className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-medium">{index + 1}.</span>
@@ -599,7 +618,7 @@ const EnhancedTournamentOverview = ({ tournament, awards, leaderboards, lastFini
               </div>
               {leaderboards.byWkts[0] && (
                 <button
-                  onClick={() => refreshCardImage('purpleCap', leaderboards.byWkts[0], leaderboards.byWkts[0].teamName?.split(' ').map(word => word[0]).join('') || 'KB')}
+                  onClick={() => refreshCardImage('purpleCap', leaderboards.byWkts[0], leaderboards.byWkts[0].teamName?.split(' ').map((word: string) => word[0]).join('') || 'KB')}
                   disabled={loadingStates.purpleCap}
                   className="p-1 hover:bg-gray-100 rounded"
                   title="Regenerate Purple Cap card"
@@ -642,7 +661,7 @@ const EnhancedTournamentOverview = ({ tournament, awards, leaderboards, lastFini
               </div>
             )}
             <div className="space-y-2">
-              {leaderboards.byWkts.map((player, index) => (
+              {leaderboards.byWkts.map((player: PlayerStats, index: number) => (
                 <div key={player.playerId} className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-medium">{index + 1}.</span>
@@ -663,8 +682,8 @@ const EnhancedTournamentOverview = ({ tournament, awards, leaderboards, lastFini
           <CardHeader><CardTitle>Top Fantasy Players (Last Match)</CardTitle></CardHeader>
           <CardContent className="space-y-2">
             {(() => {
-              const widths = normalize(lastMatchFantasy.map(p => p.points));
-              return lastMatchFantasy.map((p, idx) => (
+              const widths = normalize(lastMatchFantasy.map((p: any) => p.points));
+              return lastMatchFantasy.map((p: any, idx: number) => (
                 <div key={p.playerId} className="space-y-1">
                   <div className="flex items-center justify-between text-sm">
                     <div className="flex items-center gap-2"><span className="font-medium">{idx+1}.</span> {p.playerName}</div>
@@ -683,8 +702,8 @@ const EnhancedTournamentOverview = ({ tournament, awards, leaderboards, lastFini
           <CardHeader><CardTitle>Fantasy Leaderboard (Tournament)</CardTitle></CardHeader>
           <CardContent className="space-y-2">
             {(() => {
-              const widths = normalize(tournamentFantasy.map(p => p.points));
-              return tournamentFantasy.map((p, idx) => (
+              const widths = normalize(tournamentFantasy.map((p: any) => p.points));
+              return tournamentFantasy.map((p: any, idx: number) => (
                 <div key={p.playerId} className="space-y-1">
                   <div className="flex items-center justify-between text-sm">
                     <div className="flex items-center gap-2"><span className="font-medium">{idx+1}.</span> {p.playerName}</div>
@@ -702,12 +721,12 @@ const EnhancedTournamentOverview = ({ tournament, awards, leaderboards, lastFini
       {(() => {
         const finished = [...tournament.matches].filter(m => m.status === 'finished' && m.matchData).sort((a,b)=> (b.completedDate? new Date(b.completedDate).getTime():0) - (a.completedDate? new Date(a.completedDate).getTime():0));
         if (!finished.length) return null;
-        const topFantasy = computeFantasyPointsForMatch(finished[0].matchData);
+        const topFantasy = computeFantasyPointsForMatch(finished[0].matchData as Match);
         return (
           <Card>
             <CardHeader><CardTitle>Top Fantasy Players (Last Match)</CardTitle></CardHeader>
             <CardContent>
-              {topFantasy.map((p, idx) => (
+              {topFantasy.map((p: any, idx: number) => (
                 <div key={p.playerId} className="flex items-center justify-between text-sm">
                   <div className="flex items-center gap-2"><span className="font-medium">{idx+1}.</span> {p.playerName}</div>
                   <div className="font-semibold">{p.points} pts</div>
@@ -722,9 +741,9 @@ const EnhancedTournamentOverview = ({ tournament, awards, leaderboards, lastFini
 };
 
 
-function stripBase64FieldsFromTournament(tournament) {
+function stripBase64FieldsFromTournament(tournament: Tournament) {
   // Remove base64 from teams
-  const cleanTeams = (tournament.teams || []).map((team) => {
+  const cleanTeams = (tournament.teams || []).map((team: TournamentTeam) => {
     const { logo, ...rest } = team;
     // Only keep logo if it's a URL (not base64)
     return {
@@ -735,13 +754,13 @@ function stripBase64FieldsFromTournament(tournament) {
     };
   });
   // Remove base64 from matches' teams if present
-  const cleanMatches = (tournament.matches || []).map((match) => {
+  const cleanMatches = (tournament.matches || []).map((match: TournamentMatch) => {
     // If match.matchData exists, clean its teams as well
     let cleanMatchData = match.matchData;
     if (match.matchData && Array.isArray(match.matchData.teams)) {
       cleanMatchData = {
         ...match.matchData,
-        teams: match.matchData.teams.map((team) => {
+        teams: match.matchData.teams.map((team: Team) => {
           const { logo, ...rest } = team;
           return {
             ...rest,
@@ -1156,16 +1175,16 @@ export default function TournamentDashboard({
 }: TournamentDashboardProps) {
   // [debug used for filtering] Log tournament id and name on mount
   useEffect(() => {
-    console.log(
-      "[debug used for filtering] TournamentDashboard loaded for tournament:",
-      {
-        id: tournament.id,
-        name: tournament.name,
-        teams: tournament.teams.map((t) => t.name),
-        matches: tournament.matches.length,
-        settings: tournament.settings,
-      }
-    );
+    // //console.log(
+    //   "[debug used for filtering] TournamentDashboard loaded for tournament:",
+    //   {
+    //     id: tournament.id,
+    //     name: tournament.name,
+    //     teams: tournament.teams.map((t) => t.name),
+    //     matches: tournament.matches.length,
+    //     settings: tournament.settings,
+    //   }
+    // );
   }, [tournament]);
 
   const [activeTab, setActiveTab] = useState("overview");
@@ -1195,22 +1214,22 @@ export default function TournamentDashboard({
           (m.team1Id === team.id || m.team2Id === team.id)
       );
       // log matches considered for each team
-      console.log(
-        "[fixing approach 1] team:",
-        team.name,
-        "teamId:",
-        team.id,
-        "teamMatches:",
-        teamMatches.map((m) => ({
-          id: m.id,
-          matchNumber: m.matchNumber,
-          team1Id: m.team1Id,
-          team2Id: m.team2Id,
-          team1Name: m.team1Name,
-          team2Name: m.team2Name,
-          status: m.status,
-        }))
-      );
+      // //console.log(
+      //   "[fixing approach 1] team:",
+      //   team.name,
+      //   "teamId:",
+      //   team.id,
+      //   "teamMatches:",
+      //   teamMatches.map((m) => ({
+      //     id: m.id,
+      //     matchNumber: m.matchNumber,
+      //     team1Id: m.team1Id,
+      //     team2Id: m.team2Id,
+      //     team1Name: m.team1Name,
+      //     team2Name: m.team2Name,
+      //     status: m.status,
+      //   }))
+      // );
 
       let points = 0;
       let matchesWon = 0;
@@ -1447,29 +1466,27 @@ export default function TournamentDashboard({
       matchesLost: t.matchesLost,
       matchesTied: t.matchesTied,
     }));
-    console.log(
-      "[debug used for filtering] useEffect finished matches:",
-      finishedMatches.map((m) => ({
-        id: m.id,
-        matchNumber: m.matchNumber,
-        team1Name: m.team1Name,
-        team2Name: m.team2Name,
-        status: m.status,
-      }))
-    );
-    console.log(
-      "[debug used for filtering] useEffect points table:",
-      pointsTable
-    );
+    // //console.log(
+    //   "[debug used for filtering] useEffect finished matches:",
+    //   finishedMatches.map((m) => ({
+    //     id: m.id,
+    //     matchNumber: m.matchNumber,
+    //     team1Name: m.team1Name,
+    //     team2Name: m.team2Name,
+    //     status: m.status,
+    //   }))
+    // );
+    // //console.log(
+    //   "[debug used for filtering] useEffect points table:",
+    //   pointsTable
+    // );
 
     // If there are finished matches but all teams have 0 points, log fixing approach
     if (
       finishedMatches.length > 0 &&
       pointsTable.every((t) => t.points === 0)
     ) {
-      console.log(
-        "[fixing approach 1] Detected finished matches but points table not updated. Consider forcing recalculation or update."
-      );
+
       // Optionally, trigger a recalculation or force update here if needed
     }
   }, [tournament, tournament.teams, tournament.matches]);
@@ -1562,7 +1579,7 @@ export default function TournamentDashboard({
       );
 
       if (matchBackupKeys.length > 0) {
-        //console.log(`Found ${matchBackupKeys.length} match backups to check`);
+        ////console.log(`Found ${matchBackupKeys.length} match backups to check`);
 
         matchBackupKeys.forEach((key) => {
           try {
@@ -1571,7 +1588,7 @@ export default function TournamentDashboard({
             const match = tournament.matches.find((m) => m.id === matchId);
 
             if (match && (!match.matchData || match.status === "pending")) {
-              console.log(`Recovering match ${matchId} from backup`);
+
 
               // Update match with recovered data
               const updatedMatches = tournament.matches.map((m) =>
@@ -1610,7 +1627,7 @@ export default function TournamentDashboard({
     // Periodic auto-save during active match play
     if (currentMatch && currentMatch.status === "inprogress") {
       const interval = setInterval(() => {
-        console.log("Auto-saving match data...");
+        //console.log("Auto-saving match data...");
         autoSaveMatch(currentMatch);
       }, 30000); // Save every 30 seconds
 
@@ -1622,54 +1639,16 @@ export default function TournamentDashboard({
     const stats: PlayerStats[] = [];
     const playerMap = new Map<number, PlayerStats>();
 
-    console.log("=== PLAYER STATS DEBUGGING ===");
-    console.log("Tournament:", tournament.name);
-    console.log(
-      "Tournament teams:",
-      tournament.teams.map((t) => ({ id: t.id, name: t.name }))
-    );
-    console.log("Total matches:", tournament.matches.length);
-    console.log(
-      "Completed matches:",
-      tournament.matches.filter((m) => m.status === "finished").length
-    );
-
+  
     // Log the first completed match structure to understand data format
     const firstCompletedMatch = tournament.matches.find(
       (m) => m.status === "finished"
     );
     if (firstCompletedMatch) {
-      console.log("First completed match structure:", {
-        id: firstCompletedMatch.id,
-        hasMatchData: !!firstCompletedMatch.matchData,
-        matchDataKeys: firstCompletedMatch.matchData
-          ? Object.keys(firstCompletedMatch.matchData)
-          : [],
-        inningsCount: firstCompletedMatch.matchData?.innings?.length || 0,
-      });
 
       if (firstCompletedMatch.matchData?.innings) {
         firstCompletedMatch.matchData.innings.forEach((innings, index) => {
-          console.log(`Innings ${index + 1} structure:`, {
-            battingTeam: {
-              id: innings.battingTeam.id,
-              name: innings.battingTeam.name,
-              playersCount: innings.battingTeam.players.length,
-              firstPlayer: innings.battingTeam.players[0]
-                ? {
-                    id: innings.battingTeam.players[0].id,
-                    name: innings.battingTeam.players[0].name,
-                    batting: innings.battingTeam.players[0].batting,
-                    bowling: innings.battingTeam.players[0].bowling,
-                  }
-                : null,
-            },
-            bowlingTeam: {
-              id: innings.bowlingTeam.id,
-              name: innings.bowlingTeam.name,
-              playersCount: innings.bowlingTeam.players.length,
-            },
-          });
+
         });
       }
     }
@@ -1677,35 +1656,27 @@ export default function TournamentDashboard({
     // Calculate stats from completed matches
     tournament.matches.forEach((match) => {
       if (match.status === "finished" && match.matchData) {
-        console.log(`\nProcessing match ${match.id}:`);
+        //console.log(`\nProcessing match ${match.id}:`);
 
         // Process batting and bowling stats from innings
         match.matchData.innings.forEach((innings, index) => {
-          console.log(`  Processing innings ${index + 1}:`);
+          //console.log(`  Processing innings ${index + 1}:`);
 
           // Get batting team players
           const battingTeam = innings.battingTeam;
-          console.log(
-            `    Batting team: ${battingTeam.name} (${battingTeam.players.length} players)`
-          );
+
 
           // Find the tournament team by name instead of ID
           const tournamentTeam = tournament.teams.find(
             (t) => t.name === battingTeam.name
           );
           if (!tournamentTeam) {
-            console.log(
-              `    WARNING: Could not find tournament team with name "${battingTeam.name}"`
-            );
+
             return;
           }
 
           battingTeam.players.forEach((player) => {
-            console.log(`      Player ${player.name} (ID: ${player.id}):`, {
-              batting: player.batting,
-              teamId: tournamentTeam.id, // Use tournament team ID
-              teamName: tournamentTeam.name,
-            });
+
 
             let playerStat = playerMap.get(player.id);
             if (!playerStat) {
@@ -1729,9 +1700,7 @@ export default function TournamentDashboard({
                 economyRate: 0,
               };
               playerMap.set(player.id, playerStat);
-              console.log(
-                `        Created new player stat for ${player.name} in team ${tournamentTeam.name}`
-              );
+
             }
 
             // Add batting stats
@@ -1740,34 +1709,24 @@ export default function TournamentDashboard({
             playerStat.fours += player.batting.fours;
             playerStat.sixes += player.batting.sixes;
 
-            console.log(
-              `        Updated batting stats: runs=${playerStat.runs}, balls=${playerStat.ballsFaced}`
-            );
+
           });
 
           // Get bowling team players
           const bowlingTeam = innings.bowlingTeam;
-          console.log(
-            `    Bowling team: ${bowlingTeam.name} (${bowlingTeam.players.length} players)`
-          );
+
 
           // Find the tournament team by name instead of ID
           const tournamentBowlingTeam = tournament.teams.find(
             (t) => t.name === bowlingTeam.name
           );
           if (!tournamentBowlingTeam) {
-            console.log(
-              `    WARNING: Could not find tournament team with name "${bowlingTeam.name}"`
-            );
+
             return;
           }
 
           bowlingTeam.players.forEach((player) => {
-            console.log(`      Player ${player.name} (ID: ${player.id}):`, {
-              bowling: player.bowling,
-              teamId: tournamentBowlingTeam.id, // Use tournament team ID
-              teamName: tournamentBowlingTeam.name,
-            });
+
 
             let playerStat = playerMap.get(player.id);
             if (!playerStat) {
@@ -1791,9 +1750,7 @@ export default function TournamentDashboard({
                 economyRate: 0,
               };
               playerMap.set(player.id, playerStat);
-              console.log(
-                `        Created new player stat for ${player.name} in team ${tournamentBowlingTeam.name}`
-              );
+
             }
 
             // Add bowling stats
@@ -1802,17 +1759,12 @@ export default function TournamentDashboard({
             playerStat.runsConceded += player.bowling.runsConceded;
             playerStat.maidens += player.bowling.maidens;
 
-            console.log(
-              `        Updated bowling stats: wickets=${playerStat.wickets}, balls=${playerStat.ballsBowled}`
-            );
+
           });
         });
 
         // Count matches for each player
         if (match.matchData.teams) {
-          console.log(
-            `    Counting matches for ${match.matchData.teams.length} teams`
-          );
           match.matchData.teams.forEach((team) => {
             // Find tournament team by name
             const tournamentTeam = tournament.teams.find(
@@ -1823,9 +1775,6 @@ export default function TournamentDashboard({
                 const playerStat = playerMap.get(player.id);
                 if (playerStat) {
                   playerStat.matches += 1;
-                  console.log(
-                    `      Player ${player.name} now has ${playerStat.matches} matches`
-                  );
                 }
               });
             }
@@ -1848,20 +1797,7 @@ export default function TournamentDashboard({
     });
 
     const finalStats = Array.from(playerMap.values());
-    console.log("\n=== FINAL RESULTS ===");
-    console.log("Total player stats calculated:", finalStats.length);
-    console.log(
-      "Stats by team:",
-      tournament.teams.map((team) => {
-        const teamPlayers = finalStats.filter((p) => p.teamId === team.id);
-        return {
-          teamName: team.name,
-          teamId: team.id,
-          players: teamPlayers.length,
-          playerNames: teamPlayers.map((p) => p.playerName),
-        };
-      })
-    );
+
 
     setPlayerStats(finalStats);
   };
@@ -1919,6 +1855,7 @@ export default function TournamentDashboard({
     const matchTeam1 = {
       id: 0,
       name: team1.name,
+      logo: team1.logo, // Pass team logo from tournament team
       players: createMatchPlayers(team1),
       impactPlayerUsed: false,
     };
@@ -1926,6 +1863,7 @@ export default function TournamentDashboard({
     const matchTeam2 = {
       id: 1,
       name: team2.name,
+      logo: team2.logo, // Pass team logo from tournament team
       players: createMatchPlayers(team2),
       impactPlayerUsed: false,
     };
@@ -2041,6 +1979,7 @@ export default function TournamentDashboard({
     const matchTeam1 = {
       id: 0,
       name: team1.name,
+      logo: team1.logo, // Pass team logo from tournament team
       players: createMatchPlayers(team1),
       impactPlayerUsed: false,
     };
@@ -2048,6 +1987,7 @@ export default function TournamentDashboard({
     const matchTeam2 = {
       id: 1,
       name: team2.name,
+      logo: team2.logo, // Pass team logo from tournament team
       players: createMatchPlayers(team2),
       impactPlayerUsed: false,
     };
@@ -2145,7 +2085,7 @@ export default function TournamentDashboard({
         try {
           const backup = JSON.parse(backupData);
           if (backup.matchData) {
-            console.log("Restoring match from localStorage backup");
+            //console.log("Restoring match from localStorage backup");
             setCurrentMatch(backup.matchData);
 
             // Update tournament with restored data
@@ -2193,12 +2133,7 @@ export default function TournamentDashboard({
       });
       return;
     }
-    console.log(
-      "Ending match:",
-      currentTournamentMatchId,
-      "with data:",
-      matchResult
-    );
+
 
     // Calculate match result
     let matchResultText = "";
@@ -2245,12 +2180,7 @@ export default function TournamentDashboard({
       return;
     }
 
-    console.log(
-      "Tournament match found:",
-      tournamentMatch.round,
-      "status:",
-      tournamentMatch.status
-    );
+
 
     // Persist player histories
     updatePlayerHistoriesFromMatch(matchResult, tournament.id);
@@ -2269,31 +2199,26 @@ export default function TournamentDashboard({
             loserTeamId: loserTeamName
               ? tournament.teams.find((t) => t.name === loserTeamName)?.id
               : undefined,
-            completedDate: new Date(),
+            completedDate: new Date().toISOString(),
           }
         : m
     );
 
     const thisMatch = updatedMatches.find((m) => m.id === tournamentMatch.id)!;
-    console.log(
-      "Updated match:",
-      thisMatch.round,
-      "winner:",
-      thisMatch.winnerTeamId
-    );
+
 
     // Calculate team performance from match data
     // [debug used for filtering] Log all match statuses before points calculation
-    console.log(
-      "[debug used for filtering] All matches before points calculation:",
-      updatedMatches.map((m) => ({
-        id: m.id,
-        matchNumber: m.matchNumber,
-        status: m.status,
-        team1Name: m.team1Name,
-        team2Name: m.team2Name,
-      }))
-    );
+    // //console.log(
+    //   "[debug used for filtering] All matches before points calculation:",
+    //   updatedMatches.map((m) => ({
+    //     id: m.id,
+    //     matchNumber: m.matchNumber,
+    //     status: m.status,
+    //     team1Name: m.team1Name,
+    //     team2Name: m.team2Name,
+    //   }))
+    // );
 
     const updatedTeams = tournament.teams.map((team) => {
       const teamMatches = updatedMatches.filter(
@@ -2302,22 +2227,22 @@ export default function TournamentDashboard({
           (m.team1Id === team.id || m.team2Id === team.id)
       );
       // [fixing approach 1] log matches considered for each team
-      console.log(
-        "[fixing approach 1] team:",
-        team.name,
-        "teamId:",
-        team.id,
-        "teamMatches:",
-        teamMatches.map((m) => ({
-          id: m.id,
-          matchNumber: m.matchNumber,
-          team1Id: m.team1Id,
-          team2Id: m.team2Id,
-          team1Name: m.team1Name,
-          team2Name: m.team2Name,
-          status: m.status,
-        }))
-      );
+      // //console.log(
+      //   "[fixing approach 1] team:",
+      //   team.name,
+      //   "teamId:",
+      //   team.id,
+      //   "teamMatches:",
+      //   teamMatches.map((m) => ({
+      //     id: m.id,
+      //     matchNumber: m.matchNumber,
+      //     team1Id: m.team1Id,
+      //     team2Id: m.team2Id,
+      //     team1Name: m.team1Name,
+      //     team2Name: m.team2Name,
+      //     status: m.status,
+      //   }))
+      // );
 
       let points = 0;
       let matchesWon = 0;
@@ -2386,29 +2311,7 @@ export default function TournamentDashboard({
       };
 
       // [debug used for filtering] Log points calculation for each team
-      console.log("[debug used for filtering] Points calculation for team:", {
-        teamName: team.name,
-        teamId: team.id,
-        matchesPlayed: teamMatches.length,
-        matches: teamMatches.map((m) => ({
-          id: m.id,
-          matchNumber: m.matchNumber,
-          status: m.status,
-          team1Id: m.team1Id,
-          team2Id: m.team2Id,
-          team1Name: m.team1Name,
-          team2Name: m.team2Name,
-        })),
-        points,
-        matchesWon,
-        matchesLost,
-        matchesTied,
-        runsScored,
-        runsConceded,
-        oversFaced,
-        oversBowled,
-        netRunRate,
-      });
+
     });
 
     // Update playoff participants
@@ -2550,7 +2453,7 @@ export default function TournamentDashboard({
       updatedTournament.status = "completed";
     }
 
-    console.log("Updating tournament with completed match");
+    //console.log("Updating tournament with completed match");
     onTournamentUpdate(updatedTournament);
     setCurrentMatch(null);
     toast({
@@ -2561,7 +2464,7 @@ export default function TournamentDashboard({
 
   const safeEndMatch = (matchResult: Match) => {
     try {
-      console.log("Attempting to end match safely...");
+      //console.log("Attempting to end match safely...");
       endMatch(matchResult);
     } catch (error) {
       console.error("Error in endMatch, attempting fallback:", error);
@@ -2656,7 +2559,7 @@ export default function TournamentDashboard({
         const match = tournament.matches.find((m) => m.id === matchId);
 
         if (match && (!match.matchData || match.status === "pending")) {
-          console.log(`Recovering match ${matchId} from backup`);
+          //console.log(`Recovering match ${matchId} from backup`);
 
           // Update match with recovered data
           const updatedMatches = tournament.matches.map((m) =>
@@ -2761,6 +2664,8 @@ export default function TournamentDashboard({
             autoSaveMatch(match);
           }}
           endMatch={() => safeEndMatch(currentMatch)}
+          playerStats={playerStats}
+          tournament={tournament}
         />
       </div>
     );
@@ -3587,7 +3492,7 @@ export default function TournamentDashboard({
                     const player1Runs = partnership.player1Runs;
                     const player2Runs = partnership.player2Runs;
                     const totalRuns = partnership.runs;
-                    //console.log(partnership, "topPartnerships");
+                    ////console.log(partnership, "topPartnerships");
                     const player1Percentage = (player1Runs / totalRuns) * 100;
                     const player2Percentage = (player2Runs / totalRuns) * 100;
 
@@ -3882,20 +3787,7 @@ export default function TournamentDashboard({
             matchesLost: t.matchesLost,
             matchesTied: t.matchesTied,
           }));
-          console.log(
-            "[fixing approach 1] always - Finished matches:",
-            finishedMatches.map((m) => ({
-              id: m.id,
-              matchNumber: m.matchNumber,
-              team1Name: m.team1Name,
-              team2Name: m.team2Name,
-              status: m.status,
-            }))
-          );
-          console.log(
-            "[fixing approach 1] always - Points table:",
-            pointsTable
-          );
+
           return null;
         })()}
         <TabsContent value="points-table">
@@ -3920,15 +3812,7 @@ export default function TournamentDashboard({
                 <TableBody>
                   {/* [debug used for filtering] Log teams used for points table */}
                   {(() => {
-                    console.log(
-                      "[debug used for filtering] Rendering points table for teams:",
-                      tournament.teams.map((t) => ({
-                        id: t.id,
-                        name: t.name,
-                        points: t.points,
-                        matchesPlayed: t.matchesPlayed,
-                      }))
-                    );
+
                     return null;
                   })()}
                   {calculatedTeams
@@ -3983,20 +3867,7 @@ export default function TournamentDashboard({
         <TabsContent value="matches" className="space-y-6">
           {/* [debug used for filtering] Log all matches for this tournament */}
           {(() => {
-            console.log(
-              "[debug used for filtering] All matches:",
-              tournament.matches.map((m) => ({
-                id: m.id,
-                matchNumber: m.matchNumber,
-                round: m.round,
-                team1Id: m.team1Id,
-                team2Id: m.team2Id,
-                team1Name: m.team1Name,
-                team2Name: m.team2Name,
-                status: m.status,
-                venue: m.venue,
-              }))
-            );
+
             return null;
           })()}
           <Card>

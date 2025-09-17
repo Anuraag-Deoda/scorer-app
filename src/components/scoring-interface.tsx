@@ -1,14 +1,13 @@
 "use client"
 
 import { useState, useEffect, useRef } from 'react';
-import type { Match, BallEvent, Team, BallDetails, GenerateMatchCommentaryInput, FielderPlacement, Player } from "@/types"
+import type { Match, BallEvent, Team, BallDetails, GenerateMatchCommentaryInput, FielderPlacement, Player, PlayerStats, Tournament } from "@/types"
 import { createMatch, processBall, undoLastBall, updateFieldPlacements, getMatchSituation, getPowerplayOvers, handleRainInterruption, selectNextBatsman } from "@/lib/cricket-logic"
 import { generateMatchCommentary } from "@/ai/flows/generate-match-commentary";
 import { Button } from "../components/ui/button"
 import { BallOutcome } from "@/simulation/types";
 import { motion } from "framer-motion";
 import { PieChart } from "lucide-react";
-import { Prisma } from "@prisma/client";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../components/ui/card"
 import Scoreboard from "./scoreboard"
 import { Separator } from "./ui/separator"
@@ -17,6 +16,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { useToast } from "@/hooks/use-toast"
 import { Undo, Flame, PlusCircle, Users, Bot, ChevronsRight, Target, RefreshCw } from "lucide-react"
 import ManagePlayersDialog from "./manage-players-dialog";
+import SimulateFiveOvers from "./simulate-five-overs";
 import { Label } from "./ui/label";
 import { Slider } from "./ui/slider";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose, DialogDescription } from "./ui/dialog";
@@ -27,13 +27,15 @@ type ScoringInterfaceProps = {
   match: Match
   setMatch: (match: Match) => void
   endMatch: () => void
+  playerStats: PlayerStats[]
+  tournament: Tournament | null
 }
 
 const WICKET_TYPES = [
     "Bowled", "Caught", "LBW", "Run Out", "Stumped", "Hit Wicket"
 ];
 
-export default function ScoringInterface({ match, setMatch, endMatch }: ScoringInterfaceProps) {
+export default function ScoringInterface({ match, setMatch, endMatch, playerStats, tournament }: ScoringInterfaceProps) {
   const { toast } = useToast();
   const [isManagePlayersOpen, setIsManagePlayersOpen] = useState(false);
   const [isSimulating, setIsSimulating] = useState(false);
@@ -45,8 +47,8 @@ export default function ScoringInterface({ match, setMatch, endMatch }: ScoringI
 
   // Support for super over: use superOver.innings if in super over, else normal innings
   const isSuperOver = match.status === 'superover' && match.superOver;
-  const superOverInnings = isSuperOver ? match.superOver.innings : null;
-  const superOverCurrentInnings = isSuperOver ? superOverInnings[match.superOver.currentInnings - 1] : null;
+  const superOverInnings = isSuperOver && match.superOver ? match.superOver.innings : null;
+  const superOverCurrentInnings = isSuperOver && superOverInnings && match.superOver ? superOverInnings[match.superOver.currentInnings - 1] : null;
 
   const currentInnings = isSuperOver
     ? superOverCurrentInnings
@@ -543,119 +545,346 @@ export default function ScoringInterface({ match, setMatch, endMatch }: ScoringI
       </div>
 
       <div className="lg:col-span-2 space-y-6">
-        <Card className="text-center shadow-none border-0 bg-muted/40">
-          <CardHeader className="pb-3 pt-3">
-              <CardTitle className="font-sans text-xl font-semibold">{battingTeam.name} vs {bowlingTeam.name}</CardTitle>
-              <CardDescription>{match.status === 'superover' ? 'Super Over' : `${match.oversPerInnings} Over Match`}</CardDescription>
-              {match.status === 'finished' && <p className="text-lg font-bold text-primary mt-2">{match.result}</p>}
-          </CardHeader>
-          <CardContent className="p-4 space-y-4">
-            {match.status === 'finished' && (
-              <div className="p-4 text-center bg-green-100 dark:bg-green-900 rounded-lg">
-                <p className="font-bold text-xl text-green-700 dark:text-green-300">{match.result}</p>
-              </div>
-            )}
-            <div className="flex justify-around items-center">
-              <div className="text-left">
-                <p className="text-lg font-semibold text-muted-foreground">{battingTeam.name}</p>
-                <p className="font-bold text-6xl font-sans flex items-end">
-                  <span>{currentInnings.score}</span>
-                  <span className="text-4xl font-normal text-destructive/80">-{currentInnings.wickets}</span>
-                </p>
-                <p className="font-mono text-muted-foreground text-sm">({currentInnings.overs}.{currentInnings.ballsThisOver} Ovr)</p>
-              </div>
-              {match.currentInnings > 1 && match.status !== 'superover' && (
-                  <>
-                    <ChevronsRight className="w-8 h-8 text-muted-foreground" />
-                    <div className="text-left">
-                        <div className="flex items-center gap-2">
-                          <Target className="w-5 h-5 text-primary"/>
-                          <p className="text-base font-semibold text-muted-foreground">Target</p>
-                        </div>
-                        <p className="font-bold text-5xl font-sans text-primary">{match.innings[0].score + 1}</p>
-                    </div>
-                  </>
-              )}
+        <Card className="text-center shadow-lg border-2 border-primary/20 bg-gradient-to-br from-primary/5 via-background to-secondary/5 overflow-hidden relative">
+          {/* Animated Background Pattern */}
+          <div className="absolute inset-0 opacity-5">
+            <div className="absolute top-0 left-1/4 w-32 h-32 bg-primary rounded-full blur-3xl animate-pulse"></div>
+            <div className="absolute bottom-0 right-1/4 w-24 h-24 bg-secondary rounded-full blur-3xl animate-pulse delay-1000"></div>
+          </div>
+          
+          {/* Live Match Indicator */}
+          {match.status === 'inprogress' && (
+            <div className="absolute top-2 right-2 flex items-center gap-1 bg-red-500 text-white px-2 py-1 rounded-full text-xs font-bold animate-pulse">
+              <div className="w-2 h-2 bg-white rounded-full animate-ping"></div>
+              LIVE
             </div>
-            <Separator className="my-4"/>
+          )}
+          
+          <CardHeader className="pb-4 pt-4 relative z-10">
+              {/* Match Title */}
+              <div className="text-center mb-3">
+                <div className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">
+                  {match.status === 'superover' ? '🏏 Super Over' : `${match.oversPerInnings} Over Cricket Match`}
+                </div>
+                {match.status === 'finished' && (
+                  <div className="bg-green-100 dark:bg-green-900/50 border border-green-300 dark:border-green-700 rounded-lg px-4 py-2 mb-3">
+                    <p className="text-lg font-bold text-green-700 dark:text-green-300 animate-pulse">🏆 {match.result}</p>
+                  </div>
+                )}
+              </div>
+              
+              {/* Teams vs Section */}
+              <div className="flex items-center justify-center gap-6 mb-4">
+                {/* Team 1 */}
+                <motion.div 
+                  className="flex flex-col items-center gap-2 p-3 rounded-xl bg-gradient-to-b from-primary/10 to-primary/5 border border-primary/20 min-w-[120px]"
+                  whileHover={{ scale: 1.05 }}
+                  transition={{ type: "spring", stiffness: 400, damping: 17 }}
+                >
+                  {battingTeam.logo ? (
+                    <img
+                      src={battingTeam.logo}
+                      alt={`${battingTeam.name} logo`}
+                      className="w-12 h-12 rounded-full border-2 border-primary/30 shadow-lg"
+                    />
+                  ) : (
+                    <div className="w-12 h-12 bg-gradient-to-br from-primary to-primary/80 rounded-full flex items-center justify-center text-white text-lg font-bold shadow-lg">
+                      {battingTeam.name.charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                  <span className="font-bold text-sm text-center leading-tight">{battingTeam.name}</span>
+                  <div className="text-xs text-muted-foreground font-medium">
+                    {currentInnings.battingTeam.id === battingTeam.id ? '🏏 Batting' : '🏐 Bowling'}
+                  </div>
+                </motion.div>
+                
+                {/* VS Badge */}
+                <div className="flex flex-col items-center gap-1">
+                  <div className="bg-gradient-to-r from-orange-500 to-red-500 text-white px-4 py-2 rounded-full font-bold text-sm shadow-lg border-2 border-white">
+                    VS
+                  </div>
+                  {match.currentInnings > 1 && match.status !== 'superover' && (
+                    <div className="text-xs text-muted-foreground font-medium">
+                      2nd Innings
+                    </div>
+                  )}
+                </div>
+                
+                {/* Team 2 */}
+                <motion.div 
+                  className="flex flex-col items-center gap-2 p-3 rounded-xl bg-gradient-to-b from-secondary/10 to-secondary/5 border border-secondary/20 min-w-[120px]"
+                  whileHover={{ scale: 1.05 }}
+                  transition={{ type: "spring", stiffness: 400, damping: 17 }}
+                >
+                  {bowlingTeam.logo ? (
+                    <img
+                      src={bowlingTeam.logo}
+                      alt={`${bowlingTeam.name} logo`}
+                      className="w-12 h-12 rounded-full border-2 border-secondary/30 shadow-lg"
+                    />
+                  ) : (
+                    <div className="w-12 h-12 bg-gradient-to-br from-secondary to-secondary/80 rounded-full flex items-center justify-center text-white text-lg font-bold shadow-lg">
+                      {bowlingTeam.name.charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                  <span className="font-bold text-sm text-center leading-tight">{bowlingTeam.name}</span>
+                  <div className="text-xs text-muted-foreground font-medium">
+                    {currentInnings.bowlingTeam.id === bowlingTeam.id ? '🏐 Bowling' : '🏏 Batting'}
+                  </div>
+                </motion.div>
+              </div>
+          </CardHeader>
+          <CardContent className="p-6 space-y-6 relative z-10">
+            {/* Main Score Display */}
+            <div className="relative">
+              {/* Score Background Effect */}
+              <div className="absolute inset-0 bg-gradient-to-r from-blue-500/10 via-transparent to-green-500/10 rounded-xl"></div>
+              
+              <div className="flex justify-center items-center gap-8 relative">
+                {/* Current Team Score */}
+                <motion.div 
+                  className="text-center p-6 rounded-2xl bg-gradient-to-br from-primary/10 to-primary/5 border-2 border-primary/20 shadow-xl backdrop-blur-sm"
+                  initial={{ scale: 0.9, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ duration: 0.5 }}
+                >
+                  <div className="flex items-center justify-center gap-2 mb-2">
+                    <div className="w-3 h-3 bg-primary rounded-full animate-pulse"></div>
+                    <p className="text-sm font-bold text-primary uppercase tracking-wider">{battingTeam.name}</p>
+                  </div>
+                  <div className="relative">
+                    <p className="font-bold text-7xl font-mono bg-gradient-to-r from-primary to-primary/80 bg-clip-text text-transparent flex items-baseline justify-center gap-2">
+                      <span>{currentInnings.score}</span>
+                      <span className="text-4xl text-destructive/90 font-sans">/{currentInnings.wickets}</span>
+                    </p>
+                    <div className="absolute -bottom-1 left-1/2 transform -translate-x-1/2 w-16 h-1 bg-gradient-to-r from-primary to-secondary rounded-full"></div>
+                  </div>
+                  <div className="mt-3 flex items-center justify-center gap-2">
+                    <div className="bg-muted/50 px-3 py-1 rounded-full">
+                      <p className="font-mono text-sm text-muted-foreground">
+                        <span className="font-bold">{currentInnings.overs}.{currentInnings.ballsThisOver}</span> overs
+                      </p>
+                    </div>
+                    {currentInnings.overs < match.oversPerInnings && (
+                      <div className="bg-blue-100 dark:bg-blue-900/50 px-3 py-1 rounded-full">
+                        <p className="text-xs font-medium text-blue-700 dark:text-blue-300">
+                          {((match.oversPerInnings - currentInnings.overs - (currentInnings.ballsThisOver / 6)) * 6).toFixed(0)} balls left
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </motion.div>
+                
+                {/* Target Display (2nd Innings) */}
+                {match.currentInnings > 1 && match.status !== 'superover' && (
+                  <>
+                    <motion.div 
+                      className="flex flex-col items-center gap-2"
+                      animate={{ x: [0, 5, 0] }}
+                      transition={{ duration: 2, repeat: Infinity }}
+                    >
+                      <ChevronsRight className="w-8 h-8 text-orange-500" />
+                      <span className="text-xs font-medium text-muted-foreground">Chasing</span>
+                    </motion.div>
+                    
+                    <motion.div 
+                      className="text-center p-6 rounded-2xl bg-gradient-to-br from-green-500/10 to-emerald-500/5 border-2 border-green-500/20 shadow-xl backdrop-blur-sm"
+                      initial={{ scale: 0.9, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      transition={{ duration: 0.5, delay: 0.2 }}
+                    >
+                      <div className="flex items-center justify-center gap-2 mb-2">
+                        <Target className="w-4 h-4 text-green-600" />
+                        <p className="text-sm font-bold text-green-600 uppercase tracking-wider">Target</p>
+                      </div>
+                      <p className="font-bold text-6xl font-mono bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent">
+                        {match.innings[0].score + 1}
+                      </p>
+                      <div className="mt-2">
+                        <p className="text-xs text-muted-foreground">
+                          Need <span className="font-bold text-orange-600">{(match.innings[0].score + 1) - currentInnings.score}</span> runs
+                        </p>
+                      </div>
+                    </motion.div>
+                  </>
+                )}
+              </div>
+            </div>
+            {/* Cricket Field Separator */}
+            <div className="relative flex items-center justify-center my-6">
+              <div className="absolute inset-x-0 h-px bg-gradient-to-r from-transparent via-border to-transparent"></div>
+              <div className="relative bg-background px-4">
+                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-green-500 to-green-600 flex items-center justify-center shadow-lg">
+                  <div className="w-4 h-4 rounded-full bg-white/20 border border-white/40"></div>
+                </div>
+              </div>
+            </div>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-left text-sm">
+                {/* On Strike Batsman */}
                 <motion.div 
-                  className="bg-card p-3 rounded-md shadow-sm border border-border/50"
-                  whileHover={{ scale: 1.02 }}
+                  className="bg-gradient-to-br from-emerald-50 to-green-50 dark:from-emerald-950/50 dark:to-green-950/50 p-4 rounded-xl shadow-lg border-2 border-emerald-200 dark:border-emerald-800 relative overflow-hidden"
+                  whileHover={{ scale: 1.02, y: -2 }}
                   transition={{ type: "spring", stiffness: 400, damping: 10 }}
                 >
-                    <div className="flex items-center gap-1">
-                      <div className="w-2 h-2 rounded-full bg-primary animate-pulse"></div>
-                      <p className="font-semibold truncate text-primary">{onStrikeBatsman?.name}{onStrikeBatsman?.id === currentInnings.batsmanOnStrike ? '*' : ''}</p>
+                    {/* Live indicator for on-strike batsman */}
+                    <div className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full animate-ping"></div>
+                    <div className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full"></div>
+                    
+                    <div className="flex items-center gap-2 mb-2">
+                      <div className="w-3 h-3 rounded-full bg-gradient-to-r from-emerald-500 to-green-500 animate-pulse shadow-sm"></div>
+                      <p className="font-bold truncate text-emerald-700 dark:text-emerald-300 text-sm">
+                        {onStrikeBatsman?.name}<span className="text-red-500 ml-1">*</span>
+                      </p>
                     </div>
-                    <p className="text-muted-foreground text-xs">{onStrikeBatsman?.batting.runs} ({onStrikeBatsman?.batting.ballsFaced})</p>
-                    <div className="mt-1 h-1 bg-muted rounded-full overflow-hidden">
-                      <div 
-                        className="h-full bg-primary" 
-                        style={{ width: `${Math.min((onStrikeBatsman?.batting.runs || 0) / 50 * 100, 100)}%` }}
-                      ></div>
+                    <div className="space-y-1">
+                      <p className="text-xl font-bold text-emerald-800 dark:text-emerald-200">
+                        {onStrikeBatsman?.batting.runs} <span className="text-sm text-muted-foreground">({onStrikeBatsman?.batting.ballsFaced})</span>
+                      </p>
+                      <div className="flex items-center gap-2 text-xs">
+                        <span className="bg-yellow-100 dark:bg-yellow-900/50 text-yellow-700 dark:text-yellow-300 px-1 rounded">
+                          {onStrikeBatsman?.batting.fours}×4
+                        </span>
+                        <span className="bg-orange-100 dark:bg-orange-900/50 text-orange-700 dark:text-orange-300 px-1 rounded">
+                          {onStrikeBatsman?.batting.sixes}×6
+                        </span>
+                      </div>
+                    </div>
+                    <div className="mt-2 h-1.5 bg-emerald-100 dark:bg-emerald-900/50 rounded-full overflow-hidden">
+                      <motion.div 
+                        className="h-full bg-gradient-to-r from-emerald-500 to-green-500" 
+                        initial={{ width: 0 }}
+                        animate={{ width: `${Math.min((onStrikeBatsman?.batting.runs || 0) / 50 * 100, 100)}%` }}
+                        transition={{ duration: 1, ease: "easeOut" }}
+                      ></motion.div>
                     </div>
                 </motion.div>
+                
+                {/* Non-Strike Batsman */}
                 <motion.div 
-                  className="bg-card p-3 rounded-md shadow-sm border border-border/50"
-                  whileHover={{ scale: 1.02 }}
+                  className="bg-gradient-to-br from-blue-50 to-sky-50 dark:from-blue-950/50 dark:to-sky-950/50 p-4 rounded-xl shadow-lg border border-blue-200 dark:border-blue-800 relative overflow-hidden"
+                  whileHover={{ scale: 1.02, y: -2 }}
                   transition={{ type: "spring", stiffness: 400, damping: 10 }}
                 >
-                     <p className="font-semibold truncate">{nonStrikeBatsman?.name}</p>
-                     <p className="text-muted-foreground text-xs">{nonStrikeBatsman?.batting.runs} ({nonStrikeBatsman?.batting.ballsFaced})</p>
-                     <div className="mt-1 h-1 bg-muted rounded-full overflow-hidden">
-                      <div 
-                        className="h-full bg-muted-foreground" 
-                        style={{ width: `${Math.min((nonStrikeBatsman?.batting.runs || 0) / 50 * 100, 100)}%` }}
-                      ></div>
+                    <div className="flex items-center gap-2 mb-2">
+                      <div className="w-3 h-3 rounded-full bg-blue-400 shadow-sm"></div>
+                      <p className="font-bold truncate text-blue-700 dark:text-blue-300 text-sm">{nonStrikeBatsman?.name}</p>
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-xl font-bold text-blue-800 dark:text-blue-200">
+                        {nonStrikeBatsman?.batting.runs} <span className="text-sm text-muted-foreground">({nonStrikeBatsman?.batting.ballsFaced})</span>
+                      </p>
+                      <div className="flex items-center gap-2 text-xs">
+                        <span className="bg-yellow-100 dark:bg-yellow-900/50 text-yellow-700 dark:text-yellow-300 px-1 rounded">
+                          {nonStrikeBatsman?.batting.fours}×4
+                        </span>
+                        <span className="bg-orange-100 dark:bg-orange-900/50 text-orange-700 dark:text-orange-300 px-1 rounded">
+                          {nonStrikeBatsman?.batting.sixes}×6
+                        </span>
+                      </div>
+                    </div>
+                    <div className="mt-2 h-1.5 bg-blue-100 dark:bg-blue-900/50 rounded-full overflow-hidden">
+                      <motion.div 
+                        className="h-full bg-gradient-to-r from-blue-500 to-sky-500" 
+                        initial={{ width: 0 }}
+                        animate={{ width: `${Math.min((nonStrikeBatsman?.batting.runs || 0) / 50 * 100, 100)}%` }}
+                        transition={{ duration: 1, ease: "easeOut", delay: 0.2 }}
+                      ></motion.div>
                     </div>
                 </motion.div>
-                 <motion.div 
-                  className="bg-card p-3 rounded-md shadow-sm border border-border/50"
-                  whileHover={{ scale: 1.02 }}
+                
+                {/* Current Bowler */}
+                <motion.div 
+                  className="bg-gradient-to-br from-red-50 to-rose-50 dark:from-red-950/50 dark:to-rose-950/50 p-4 rounded-xl shadow-lg border border-red-200 dark:border-red-800 relative overflow-hidden"
+                  whileHover={{ scale: 1.02, y: -2 }}
                   transition={{ type: "spring", stiffness: 400, damping: 10 }}
                 >
-                    <div className="flex items-center gap-1">
-                      <div className="w-2 h-2 rounded-full bg-primary animate-pulse"></div>
-                      <p className="font-semibold truncate text-primary">{currentBowler?.name || 'N/A'}</p>
+                    <div className="flex items-center gap-2 mb-2">
+                      <div className="w-3 h-3 rounded-full bg-gradient-to-r from-red-500 to-rose-500 animate-pulse shadow-sm"></div>
+                      <p className="font-bold truncate text-red-700 dark:text-red-300 text-sm">{currentBowler?.name || 'N/A'}</p>
                     </div>
-                     {currentBowler ? 
-                      <>
-                        <p className="text-muted-foreground text-xs">{currentBowler?.bowling.wickets}/{currentBowler?.bowling.runsConceded} ({Math.floor(currentBowler?.bowling.ballsBowled/6)}.{currentBowler?.bowling.ballsBowled % 6})</p>
-                        <div className="mt-1 h-1 bg-muted rounded-full overflow-hidden">
-                          <div 
-                            className="h-full bg-destructive" 
-                            style={{ width: `${Math.min((currentBowler?.bowling.wickets || 0) / 3 * 100, 100)}%` }}
-                          ></div>
+                    {currentBowler ? (
+                      <div className="space-y-1">
+                        <p className="text-xl font-bold text-red-800 dark:text-red-200">
+                          {currentBowler?.bowling.wickets}/{currentBowler?.bowling.runsConceded}
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          {Math.floor(currentBowler?.bowling.ballsBowled/6)}.{currentBowler?.bowling.ballsBowled % 6} overs
+                        </p>
+                        <div className="flex items-center gap-2 text-xs">
+                          <span className="bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300 px-1 rounded font-medium">
+                            Eco: {currentBowler?.bowling.economyRate.toFixed(1)}
+                          </span>
                         </div>
-                      </> : 
-                      <p className="text-muted-foreground text-xs">Select bowler</p>}
+                      </div>
+                    ) : (
+                      <p className="text-muted-foreground text-sm italic">Select bowler</p>
+                    )}
+                    <div className="mt-2 h-1.5 bg-red-100 dark:bg-red-900/50 rounded-full overflow-hidden">
+                      <motion.div 
+                        className="h-full bg-gradient-to-r from-red-500 to-rose-500" 
+                        initial={{ width: 0 }}
+                        animate={{ width: `${Math.min((currentBowler?.bowling.wickets || 0) / 3 * 100, 100)}%` }}
+                        transition={{ duration: 1, ease: "easeOut", delay: 0.4 }}
+                      ></motion.div>
+                    </div>
                 </motion.div>
-                 <motion.div 
-                  className="bg-card p-3 rounded-md shadow-sm border border-border/50"
-                  whileHover={{ scale: 1.02 }}
+                
+                {/* Partnership */}
+                <motion.div 
+                  className="bg-gradient-to-br from-purple-50 to-violet-50 dark:from-purple-950/50 dark:to-violet-950/50 p-4 rounded-xl shadow-lg border border-purple-200 dark:border-purple-800 relative overflow-hidden"
+                  whileHover={{ scale: 1.02, y: -2 }}
                   transition={{ type: "spring", stiffness: 400, damping: 10 }}
                 >
-                    <div className="flex items-center gap-1">
-                      <PieChart className="w-4 h-4 text-muted-foreground" />
-                      <p className="font-semibold">Partnership</p>
+                    <div className="flex items-center gap-2 mb-2">
+                      <PieChart className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                      <p className="font-bold text-purple-700 dark:text-purple-300 text-sm">Partnership</p>
                     </div>
-                    <p className="text-muted-foreground text-xs">{currentInnings.currentPartnership.runs} ({currentInnings.currentPartnership.balls})</p>
-                    <div className="mt-1 h-1 bg-muted rounded-full overflow-hidden">
-                      <div 
-                        className="h-full bg-[hsl(var(--chart-2))]" 
-                        style={{ width: `${Math.min((currentInnings.currentPartnership.runs || 0) / 50 * 100, 100)}%` }}
-                      ></div>
+                    <div className="space-y-1">
+                      <p className="text-xl font-bold text-purple-800 dark:text-purple-200">
+                        {currentInnings.currentPartnership.runs}
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        {currentInnings.currentPartnership.balls} balls
+                      </p>
+                      <div className="text-xs text-purple-600 dark:text-purple-400 font-medium">
+                        Run Rate: {(currentInnings.currentPartnership.runs / (currentInnings.currentPartnership.balls / 6) || 0).toFixed(1)}
+                      </div>
+                    </div>
+                    <div className="mt-2 h-1.5 bg-purple-100 dark:bg-purple-900/50 rounded-full overflow-hidden">
+                      <motion.div 
+                        className="h-full bg-gradient-to-r from-purple-500 to-violet-500" 
+                        initial={{ width: 0 }}
+                        animate={{ width: `${Math.min((currentInnings.currentPartnership.runs || 0) / 50 * 100, 100)}%` }}
+                        transition={{ duration: 1, ease: "easeOut", delay: 0.6 }}
+                      ></motion.div>
                     </div>
                 </motion.div>
             </div>
              {match.status === 'finished' && (
-              <div className="mt-6">
-                <Button onClick={endMatch}>
+              <motion.div 
+                className="mt-6 text-center"
+                initial={{ scale: 0, rotate: -180 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={{ type: "spring", stiffness: 260, damping: 20, delay: 0.5 }}
+              >
+                <div className="inline-flex items-center gap-3 bg-gradient-to-r from-yellow-400 via-orange-500 to-red-500 text-white px-8 py-4 rounded-full shadow-2xl border-4 border-yellow-300">
+                  <div className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center">
+                    🏆
+                  </div>
+                  <span className="text-lg font-bold tracking-wide">Match Complete!</span>
+                  <div className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center">
+                    🎉
+                  </div>
+                </div>
+                <Button 
+                  onClick={endMatch} 
+                  className="mt-4 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white border-0 shadow-lg"
+                  size="lg"
+                >
                   <PlusCircle className="mr-2" />
                   Start New Match
                 </Button>
-              </div>
+              </motion.div>
             )}
           </CardContent>
         </Card>
@@ -663,6 +892,13 @@ export default function ScoringInterface({ match, setMatch, endMatch }: ScoringI
             <Scoreboard match={match} setMatch={setMatch} onBowlerChange={handleBowlerChange} isSimulating={isSimulating} />
             <CommentaryGenerator match={match} commentary={commentary} setCommentary={setCommentary} onGenerateCommentary={() => handleGenerateCommentary(match, match.innings[match.currentInnings - 1].timeline[match.innings[match.currentInnings - 1].timeline.length - 1])} />
         </div>
+        
+        {/* 5-Over AI Simulation */}
+        <SimulateFiveOvers 
+          match={match}
+          currentInnings={currentInnings}
+          onMatchUpdate={setMatch}
+        />
       </div>
       <ManagePlayersDialog
         isOpen={isManagePlayersOpen}
