@@ -223,6 +223,11 @@ function ScoreboardContent({
                         const isNonStrike =
                           player.id === currentInnings.batsmanNonStrike &&
                           isNotOut;
+                        
+                        // Find the actual batting position from the batting order
+                        const battingPosition = Array.isArray(innings.battingOrder) 
+                          ? innings.battingOrder.indexOf(player.id) + 1
+                          : index + 1;
 
                         return (
                           <TableRow
@@ -234,7 +239,12 @@ function ScoreboardContent({
                           >
                             <TableCell className="font-medium py-3 px-3 sm:px-4">
                               <div className="flex flex-col sm:flex-row sm:items-center gap-1">
-                                <span className="truncate font-semibold">{player.name}</span>
+                                <div className="flex items-center gap-2">
+                                  <span className="text-xs font-bold text-gray-500 dark:text-gray-400 w-4">
+                                    {battingPosition}.
+                                  </span>
+                                  <span className="truncate font-semibold">{player.name}</span>
+                                </div>
                                 <div className="flex items-center gap-1">
                                   {(isOnStrike || isNonStrike) && (
                                     <div className="flex items-center gap-1">
@@ -416,58 +426,34 @@ function ScoreboardContent({
   };
 
   const FallOfWickets = ({ innings }: { innings: Innings }) => (
-    <div className="bg-gradient-to-br from-red-50/50 to-rose-50/50 dark:from-red-950/20 dark:to-rose-950/20 rounded-xl border border-red-200 dark:border-red-800 shadow-lg overflow-hidden">
-      {/* Header Section */}
-      <div className="bg-gradient-to-r from-red-600 to-rose-600 p-4 text-white">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center">
-            🔻
-          </div>
-          <h4 className="text-lg font-bold">Fall of Wickets</h4>
-        </div>
-        <p className="text-red-100 text-sm mt-1">Wicket progression timeline</p>
+    <div className="bg-white dark:bg-gray-900 rounded border border-gray-200 dark:border-gray-700">
+      {/* Ultra-minimal header */}
+      <div className="bg-gray-50 dark:bg-gray-800 px-2 py-1 border-b border-gray-200 dark:border-gray-700">
+        <h4 className="text-xs font-medium text-gray-700 dark:text-gray-300">Wickets</h4>
       </div>
       
-      <div className="p-4 space-y-3">
+      <div className="p-2 space-y-1">
         {innings.fallOfWickets.map((fow: any, index: number) => (
-          <motion.div
-            key={index}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="flex items-center justify-between p-3 bg-white dark:bg-red-900/20 rounded-lg border border-red-100 dark:border-red-800/50 hover:shadow-md transition-shadow"
-          >
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 bg-gradient-to-br from-red-500 to-rose-500 text-white rounded-full flex items-center justify-center font-bold text-sm">
+          <div key={index} className="flex items-center justify-between p-1.5 bg-gray-50 dark:bg-gray-800 rounded">
+            <div className="flex items-center gap-2">
+              <div className="w-4 h-4 bg-red-500 text-white rounded-full flex items-center justify-center text-xs font-medium">
                 {fow.wicket}
               </div>
               <div>
-                <p className="font-semibold text-red-800 dark:text-red-200 text-sm">
-                  {fow.playerOut}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Over {fow.over.toFixed(1)}
-                </p>
+                <p className="text-xs font-medium text-gray-900 dark:text-gray-100">{fow.playerOut.split(' ')[0]}</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">{fow.over.toFixed(1)}</p>
               </div>
             </div>
             <div className="text-right">
-              <p className="font-bold text-lg text-red-700 dark:text-red-300">
-                {fow.score}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Score
-              </p>
+              <p className="text-xs font-medium text-gray-900 dark:text-gray-100">{fow.score}</p>
             </div>
-          </motion.div>
+          </div>
         ))}
       </div>
     </div>
   );
 
   const Timeline = ({ innings }: { innings: Innings }) => {
-    const overs = [];
-    let currentOver: any[] = [];
-    let ballsInOver = 0;
-
     // Group balls by over
     const ballsByOver: { [key: number]: any[] } = {};
     innings.timeline.forEach((ball) => {
@@ -483,95 +469,68 @@ function ScoreboardContent({
       .sort((a, b) => b - a);
 
     return (
-      <div className="bg-gradient-to-br from-amber-50/50 to-orange-50/50 dark:from-amber-950/20 dark:to-orange-950/20 rounded-xl border border-amber-200 dark:border-amber-800 shadow-lg overflow-hidden">
-        {/* Header Section */}
-        <div className="bg-gradient-to-r from-amber-600 to-orange-600 p-4 text-white">
+      <div className="bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm">
+        {/* Elegant header */}
+        <div className="bg-gradient-to-r from-slate-600 to-slate-700 text-white px-4 py-2 rounded-t-lg">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center">
-              📋
+            <div className="w-5 h-5 bg-white/20 rounded-full flex items-center justify-center">
+              ⚡
             </div>
-            <h4 className="text-lg font-bold">Ball-by-Ball Timeline</h4>
+            <h4 className="text-sm font-semibold">Recent Overs</h4>
           </div>
-          <p className="text-amber-100 text-sm mt-1">Over-wise ball progression</p>
         </div>
         
-        <div className="p-4 space-y-4 max-h-96 overflow-y-auto">
-          {sortedOvers.map((overNum, overIndex) => {
+        <div className="p-3 space-y-3 max-h-48 overflow-y-auto">
+          {sortedOvers.slice(0, 6).map((overNum) => {
             const bowlerId = ballsByOver[overNum][0]?.bowlerId;
             const bowler = innings.bowlingTeam.players.find(
               (p) => p.id === bowlerId
             );
+            const overRuns = ballsByOver[overNum].reduce((total, ball) => total + ball.runs + ball.extras, 0);
+            
             return (
-              <motion.div
-                key={overNum}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="bg-white dark:bg-amber-900/20 rounded-lg p-3 border border-amber-100 dark:border-amber-800/50 hover:shadow-md transition-all"
-              >
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+              <div key={overNum} className="bg-white dark:bg-slate-800 rounded-lg p-3 border border-slate-200 dark:border-slate-600 shadow-sm hover:shadow-md transition-shadow">
+                <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 bg-gradient-to-br from-amber-500 to-orange-500 text-white rounded-full flex items-center justify-center font-bold text-xs">
+                    <div className="w-8 h-8 bg-slate-600 text-white rounded-full flex items-center justify-center font-bold text-sm">
                       {overNum + 1}
                     </div>
                     <div>
-                      <p className="font-semibold text-amber-800 dark:text-amber-200 text-sm">
-                        Over {overNum + 1}
+                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                        {bowler ? bowler.name : 'Unknown'}
                       </p>
-                      {bowler && (
-                        <p className="text-xs text-muted-foreground">
-                          {bowler.name}
-                        </p>
-                      )}
+                      <p className="text-xs text-slate-500 dark:text-slate-400">Bowler</p>
                     </div>
                   </div>
-                  
-                  {/* Total runs in this over */}
-                  <div className="bg-amber-100 dark:bg-amber-800/50 px-3 py-1 rounded-full">
-                    <span className="text-xs font-semibold text-amber-800 dark:text-amber-200">
-                      {ballsByOver[overNum].reduce((total, ball) => total + ball.runs + ball.extras, 0)} runs
-                    </span>
+                  <div className="text-right">
+                    <p className="text-lg font-bold text-slate-900 dark:text-slate-100">{overRuns}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">runs</p>
                   </div>
                 </div>
                 
-                <div className="grid grid-cols-6 gap-1.5">
+                <div className="grid grid-cols-6 gap-2">
                   {ballsByOver[overNum].map((ball, ballIndex) => (
-                    <motion.div
+                    <div
                       key={ballIndex}
-                      initial={{ scale: 1, opacity: 1 }}
-                      animate={{ scale: 1, opacity: 1 }}
-                      className={`flex items-center justify-center h-8 w-8 rounded-md font-bold text-xs border transition-all hover:scale-105 ${
+                      className={`flex items-center justify-center h-8 w-8 rounded-lg text-sm font-bold shadow-sm transition-transform hover:scale-105 ${
                         ball.event === "w"
-                          ? "bg-red-500 text-white border-red-600 shadow-lg shadow-red-500/30"
-                          : ""
-                      } ${
-                        ["wd", "nb", "lb", "b"].includes(ball.event)
-                          ? "bg-yellow-400 text-yellow-900 border-yellow-500 shadow-lg shadow-yellow-400/30"
-                          : ""
-                      } ${
-                        ball.runs === 4
-                          ? "bg-blue-500 text-white border-blue-600 shadow-lg shadow-blue-500/30"
-                          : ""
-                      } ${
-                        ball.runs === 6
-                          ? "bg-green-500 text-white border-green-600 shadow-lg shadow-green-500/30"
-                          : ""
-                      } ${
-                        ball.event === "run" &&
-                        ball.runs > 0 &&
-                        ball.runs < 4
-                          ? "bg-amber-100 dark:bg-amber-800 text-amber-800 dark:text-amber-200 border-amber-300 dark:border-amber-600"
-                          : ""
-                      } ${
-                        ball.event === "run" && ball.runs === 0
-                          ? "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 border-gray-300 dark:border-gray-600"
-                          : ""
+                          ? "bg-red-500 text-white shadow-red-200"
+                          : ["wd", "nb", "lb", "b"].includes(ball.event)
+                          ? "bg-yellow-400 text-yellow-900 shadow-yellow-200"
+                          : ball.runs === 4
+                          ? "bg-blue-500 text-white shadow-blue-200"
+                          : ball.runs === 6
+                          ? "bg-green-500 text-white shadow-green-200"
+                          : ball.runs > 0
+                          ? "bg-slate-300 dark:bg-slate-600 text-slate-800 dark:text-slate-200 shadow-slate-200"
+                          : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-400 shadow-slate-100"
                       }`}
                     >
                       {ball.display}
-                    </motion.div>
+                    </div>
                   ))}
                 </div>
-              </motion.div>
+              </div>
             );
           })}
         </div>
@@ -989,19 +948,12 @@ function ScoreboardContent({
         )}
         
         
-        {/* Enhanced run rate display for both innings */}
+        {/* Ultra-minimal run rate display */}
         {match.status === 'inprogress' && !matchSituation.isChasing && (
-          <div className="bg-gradient-to-r from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-900 border-b">
-            <div className="p-3 sm:p-4 text-center" style={{display: 'flex', justifyContent: 'space-between'}}>
-              <div className="inline-flex items-center gap-2 bg-white/50 dark:bg-black/20 rounded-full px-4 py-2 mb-2">
-                📈 <span className="font-semibold text-sm uppercase tracking-wider">SCORING RATE</span>
-              </div>
-              <div className="flex flex-col sm:flex-row sm:justify-center sm:gap-8">
-                <div className="bg-white/60 dark:bg-black/20 rounded-lg px-4 py-2 backdrop-blur-sm">
-                  <p className="text-slate-600 dark:text-slate-300 text-xs uppercase tracking-wide">Current Rate</p>
-                  <p className="font-bold text-lg text-slate-800 dark:text-slate-100">{matchSituation.currentRunRate?.toFixed(2)}</p>
-                </div>
-              </div>
+          <div className="bg-gray-50 dark:bg-gray-800 border-b px-3 py-1">
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-gray-500 dark:text-gray-400">Rate</span>
+              <span className="font-medium">{matchSituation.currentRunRate?.toFixed(2)}</span>
             </div>
           </div>
         )}

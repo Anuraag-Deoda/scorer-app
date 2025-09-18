@@ -963,10 +963,19 @@ export function selectNextBatsman(match: Match, nextBatsmanId: number): Match | 
     // Set the next batsman on strike
     currentInnings.batsmanOnStrike = nextBatsmanId;
 
-    // Add to battingOrder if not already present
+    // Insert the new batsman in the correct position in batting order
     if (Array.isArray(currentInnings.battingOrder)) {
         if (!currentInnings.battingOrder.includes(nextBatsmanId)) {
-            currentInnings.battingOrder.push(nextBatsmanId);
+            // Find the correct position to insert the new batsman
+            // This should be right after the wicket number (wickets + 1)
+            // For example: if 5 wickets have fallen, new batsman goes to position 6
+            
+            const insertPosition = currentInnings.wickets + 1; // Position after the wickets fallen
+            
+            // Make sure we don't exceed the batting order length
+            const actualPosition = Math.min(insertPosition, currentInnings.battingOrder.length);
+            
+            currentInnings.battingOrder.splice(actualPosition, 0, nextBatsmanId);
         }
     } else {
         currentInnings.battingOrder = [nextBatsmanId];

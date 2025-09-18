@@ -29,9 +29,11 @@ interface PlayerStats {
 interface PlayerDataDisplayProps {
   onClose: () => void;
   players: PlayerStats[];
+  isGlobalStats?: boolean; // New prop to differentiate between global and tournament stats
+  tournamentName?: string; // Optional tournament name for context
 }
 
-export default function PlayerDataDisplay({ onClose, players }: PlayerDataDisplayProps) {
+export default function PlayerDataDisplay({ onClose, players, isGlobalStats = false, tournamentName }: PlayerDataDisplayProps) {
   console.log('Rendering PlayerDataDisplay with players:', players);
   const [flippedCards, setFlippedCards] = useState<Set<number>>(new Set());
   const [sortBy, setSortBy] = useState<'runs' | 'wickets' | 'matches' | 'strikeRate'>('runs');
@@ -117,10 +119,18 @@ export default function PlayerDataDisplay({ onClose, players }: PlayerDataDispla
                   <div className="p-3 bg-white/20 rounded-xl backdrop-blur-sm">
                     <BarChart3 className="w-8 h-8" />
                   </div>
-                  Player Performance Hub
+                  {isGlobalStats ? 'Global Player Performance' : `${tournamentName || 'Tournament'} Statistics`}
                 </h1>
                 <p className="text-xl text-white/90">
-                  {hasData ? `Comprehensive analytics for ${players?.length || 0} players` : 'Awaiting match data to display statistics'}
+                  {hasData ? (
+                    isGlobalStats 
+                      ? `Global analytics across all tournaments for ${players?.length || 0} players`
+                      : `Tournament-specific analytics for ${players?.length || 0} players`
+                  ) : (
+                    isGlobalStats 
+                      ? 'Awaiting match data across tournaments to display global statistics'
+                      : 'Awaiting tournament match data to display statistics'
+                  )}
                 </p>
               </div>
               <Button
@@ -146,8 +156,15 @@ export default function PlayerDataDisplay({ onClose, players }: PlayerDataDispla
                   <Star className="w-4 h-4 text-yellow-800" />
                 </div>
               </div>
-              <h3 className="text-2xl font-bold text-gray-800 mb-3">Ready for Action!</h3>
-              <p className="text-gray-600 text-lg max-w-md">Your player statistics dashboard is ready. Complete some matches to see detailed analytics and performance insights here.</p>
+              <h3 className="text-2xl font-bold text-gray-800 mb-3">
+                {isGlobalStats ? 'Global Stats Ready!' : 'Tournament Stats Ready!'}
+              </h3>
+              <p className="text-gray-600 text-lg max-w-md">
+                {isGlobalStats 
+                  ? 'Your global player statistics dashboard is ready. Complete matches across tournaments to see comprehensive analytics here.'
+                  : 'Your tournament player statistics dashboard is ready. Complete some matches to see detailed analytics and performance insights here.'
+                }
+              </p>
             </div>
           ) : (
             <div className="space-y-8">
@@ -155,26 +172,26 @@ export default function PlayerDataDisplay({ onClose, players }: PlayerDataDispla
               <div>
                 <h2 className="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-3">
                   <Crown className="w-7 h-7 text-yellow-500" />
-                  Top Performers
+                  {isGlobalStats ? 'Global Top Performers' : 'Tournament Top Performers'}
                 </h2>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   <StatCard
                     icon={Trophy}
-                    title="Leading Run Scorer"
+                    title={isGlobalStats ? "Global Leading Scorer" : "Leading Run Scorer"}
                     value={topRuns[0]?.runs || 0}
                     subtitle={topRuns[0]?.playerName || 'No data'}
                     iconColor="bg-gradient-to-br from-orange-500 to-red-600"
                   />
                   <StatCard
                     icon={Target}
-                    title="Top Wicket Taker"
+                    title={isGlobalStats ? "Global Top Bowler" : "Top Wicket Taker"}
                     value={topWickets[0]?.wickets || 0}
                     subtitle={topWickets[0]?.playerName || 'No data'}
                     iconColor="bg-gradient-to-br from-purple-500 to-indigo-600"
                   />
                   <StatCard
                     icon={Zap}
-                    title="Best Strike Rate"
+                    title={isGlobalStats ? "Global Best Strike Rate" : "Best Strike Rate"}
                     value={`${topStrikeRate[0]?.strikeRate.toFixed(1) || '0.0'}`}
                     subtitle={topStrikeRate[0]?.playerName || 'No data'}
                     iconColor="bg-gradient-to-br from-green-500 to-emerald-600"
@@ -188,7 +205,7 @@ export default function PlayerDataDisplay({ onClose, players }: PlayerDataDispla
                   <CardHeader className="bg-orange-500/90 backdrop-blur-sm text-white p-6">
                     <CardTitle className="flex items-center gap-3 text-lg">
                       <Trophy className="w-6 h-6" />
-                      Batting Champions
+                      {isGlobalStats ? 'Global Batting Champions' : 'Tournament Batting Champions'}
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="p-6">
@@ -215,7 +232,7 @@ export default function PlayerDataDisplay({ onClose, players }: PlayerDataDispla
                   <CardHeader className="bg-purple-500/90 backdrop-blur-sm text-white p-6">
                     <CardTitle className="flex items-center gap-3 text-lg">
                       <Target className="w-6 h-6" />
-                      Bowling Masters
+                      {isGlobalStats ? 'Global Bowling Masters' : 'Tournament Bowling Masters'}
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="p-6">
@@ -242,7 +259,7 @@ export default function PlayerDataDisplay({ onClose, players }: PlayerDataDispla
                   <CardHeader className="bg-green-500/90 backdrop-blur-sm text-white p-6">
                     <CardTitle className="flex items-center gap-3 text-lg">
                       <Zap className="w-6 h-6" />
-                      Power Hitters
+                      {isGlobalStats ? 'Global Power Hitters' : 'Tournament Power Hitters'}
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="p-6">

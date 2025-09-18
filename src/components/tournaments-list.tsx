@@ -183,7 +183,8 @@ export default function TournamentsList({
       {showPlayerData && (
         <PlayerDataDisplay 
           players={globalPlayerStats} 
-          onClose={() => setShowPlayerData(false)} 
+          onClose={() => setShowPlayerData(false)}
+          isGlobalStats={true}
         />
       )}
       

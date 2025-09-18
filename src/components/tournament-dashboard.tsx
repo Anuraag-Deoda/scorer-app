@@ -4834,6 +4834,8 @@ export default function TournamentDashboard({
         <PlayerDataDisplay
           players={playerStats}
           onClose={() => setShowPlayerData(false)}
+          isGlobalStats={false}
+          tournamentName={tournament.name}
         />
       )}
     </div>
