@@ -121,69 +121,128 @@ const TEAM_THEMES = {
 };
 
 // Card generation prompts optimized for GPT-Image-1
-const generateCardPrompt = (category: string, player: any, teamCode: string) => {
-  const team = TEAM_THEMES[teamCode as keyof typeof TEAM_THEMES] || TEAM_THEMES['KB'];
-  
-  const basePrompts: { [key: string]: string } = {
-    purpleCap: `Create a premium cricket trading card in portrait format for ${player.playerName}, jersey number ${Math.floor(Math.random() * 99) + 1}, representing ${team.name} (${teamCode}), inspired by ${team.inspiration}.
+const generateCardPrompt = (
+  category: string,
+  player: any,
+  teamCode: string
+) => {
+  const team =
+    TEAM_THEMES[teamCode as keyof typeof TEAM_THEMES] || TEAM_THEMES["KB"];
 
-DESIGN: Gold premium trading card with purple energy aura highlighting Purple Cap dominance. Background features ${team.colors} with swirling purple lightning effects. Player shown in aggressive bowling action with team jersey clearly visible.
+  const basePrompts: { [key: string]: string } = {
+    purpleCap: `Create a premium cricket trading card in portrait format for ${
+      player.playerName
+    }, jersey number ${Math.floor(Math.random() * 99) + 1}, representing ${
+      team.name
+    } (${teamCode}), inspired by ${team.inspiration}.
+
+DESIGN: Gold premium trading card with purple energy aura highlighting Purple Cap dominance. Background features ${
+      team.colors
+    } with swirling purple lightning effects. Player shown in aggressive bowling action with team jersey clearly visible.
 
 VISUAL EFFECTS: Holographic gold borders, glowing purple energy trails, premium card texture with metallic finish. Lightning bolts and energy particles surrounding the player.
 
-STATS DISPLAY: Include stats panel showing Matches: ${player.matches}, Wickets: ${player.wickets} (Purple Cap), Economy: ${player.economyRate?.toFixed(1) || 'N/A'}, Avg Wickets per Match: ${(player.wickets / player.matches).toFixed(1)}.
+STATS DISPLAY: Include stats panel showing Matches: ${
+      player.matches
+    }, Wickets: ${player.wickets} (Purple Cap), Economy: ${
+      player.economyRate?.toFixed(1) || "N/A"
+    }, Avg Wickets per Match: ${(player.wickets / player.matches).toFixed(1)}.
 
 BADGES & ICONS: Purple Cap Holder trophy symbol, Gold Wicket Machine emblem, 5-star Elite Bowler rating with star symbols.
 
 CARD LAYOUT: Professional trading card design with portrait orientation, premium collectible quality emphasizing legendary wicket-taking ability with gold and purple color scheme.`,
 
-    orangeCap: `Create a premium cricket trading card in portrait format for ${player.playerName}, jersey number ${Math.floor(Math.random() * 99) + 1}, representing ${team.name} (${teamCode}), inspired by ${team.inspiration}.
+    orangeCap: `Create a premium cricket trading card in portrait format for ${
+      player.playerName
+    }, jersey number ${Math.floor(Math.random() * 99) + 1}, representing ${
+      team.name
+    } (${teamCode}), inspired by ${team.inspiration}.
 
-DESIGN: Orange Cap edition trading card with fiery orange aura and flame effects. Dynamic ${team.colors} background with blazing orange fire trails. Player in powerful batting stance mid-swing with explosive energy.
+DESIGN: Orange Cap edition trading card with fiery orange aura and flame effects. Dynamic ${
+      team.colors
+    } background with blazing orange fire trails. Player in powerful batting stance mid-swing with explosive energy.
 
 VISUAL EFFECTS: Glowing orange borders, fire energy trails, premium card finish with flame particles. Dynamic action lines and explosive impact effects around the player.
 
-STATS DISPLAY: Stats panel showing Matches: ${player.matches}, Runs: ${player.runs} (Orange Cap), Average: ${(player.runs / player.matches).toFixed(1)}, Strike Rate: ${player.strikeRate?.toFixed(1) || 'N/A'}.
+STATS DISPLAY: Stats panel showing Matches: ${player.matches}, Runs: ${
+      player.runs
+    } (Orange Cap), Average: ${(player.runs / player.matches).toFixed(
+      1
+    )}, Strike Rate: ${player.strikeRate?.toFixed(1) || "N/A"}.
 
 BADGES & ICONS: Orange Cap Holder crown symbol, Run Machine emblem with gear motifs, 5-star Elite Batsman rating with star icons.
 
 CARD LAYOUT: Dynamic trading card with orange flame finish showcasing batting dominance, portrait orientation with professional collectible quality.`,
 
-    explosiveBatsman: `Create an explosive cricket trading card in portrait format for ${player.playerName}, jersey number ${Math.floor(Math.random() * 99) + 1}, representing ${team.name} (${teamCode}), inspired by ${team.inspiration}.
+    explosiveBatsman: `Create an explosive cricket trading card in portrait format for ${
+      player.playerName
+    }, jersey number ${Math.floor(Math.random() * 99) + 1}, representing ${
+      team.name
+    } (${teamCode}), inspired by ${team.inspiration}.
 
-DESIGN: Electric blue explosion theme with lightning bolt effects throughout. ${team.colors} background with electric energy bursts and power surges. Player captured mid-swing power shot with explosive impact visualization.
+DESIGN: Electric blue explosion theme with lightning bolt effects throughout. ${
+      team.colors
+    } background with electric energy bursts and power surges. Player captured mid-swing power shot with explosive impact visualization.
 
 VISUAL EFFECTS: Lightning borders crackling with electricity, electric blue energy particles, dynamic explosion effects. Shockwave patterns and electrical discharge effects around the batting action.
 
-STATS DISPLAY: Stats panel showing Matches: ${player.matches}, Explosiveness Index: ${((player.explosiveness || 0) * 100).toFixed(1)} EI, Boundaries: ${player.fours || 0} fours and ${player.sixes || 0} sixes, Strike Rate: ${player.strikeRate?.toFixed(1) || 'N/A'}.
+STATS DISPLAY: Stats panel showing Matches: ${
+      player.matches
+    }, Explosiveness Index: ${((player.explosiveness || 0) * 100).toFixed(
+      1
+    )} EI, Boundaries: ${player.fours || 0} fours and ${
+      player.sixes || 0
+    } sixes, Strike Rate: ${player.strikeRate?.toFixed(1) || "N/A"}.
 
 BADGES & ICONS: Explosive Power lightning bolt symbol, Boundary King crown with explosion effects, 4-star Power Hitter rating.
 
 CARD LAYOUT: High-energy trading card with electric explosion effects, portrait format emphasizing power hitting dominance.`,
 
-    bestAvgBatsman: `Create an elegant cricket trading card in portrait format for ${player.playerName}, jersey number ${Math.floor(Math.random() * 99) + 1}, representing ${team.name} (${teamCode}), inspired by ${team.inspiration}.
+    bestAvgBatsman: `Create an elegant cricket trading card in portrait format for ${
+      player.playerName
+    }, jersey number ${Math.floor(Math.random() * 99) + 1}, representing ${
+      team.name
+    } (${teamCode}), inspired by ${team.inspiration}.
 
-DESIGN: Silver premium edition with golden consistency aura and refined elegance. ${team.colors} background with flowing golden streams and stability patterns. Player in classical batting technique showing perfect form and balance.
+DESIGN: Silver premium edition with golden consistency aura and refined elegance. ${
+      team.colors
+    } background with flowing golden streams and stability patterns. Player in classical batting technique showing perfect form and balance.
 
 VISUAL EFFECTS: Silver-gold gradient borders with subtle shimmer effects, stability aura with flowing golden particles. Elegant geometric patterns emphasizing consistency and precision.
 
-STATS DISPLAY: Stats panel showing Matches: ${player.matches}, Batting Average: ${(player.runs / player.matches).toFixed(1)}, Total Runs: ${player.runs}, Consistency Rating: A+.
+STATS DISPLAY: Stats panel showing Matches: ${
+      player.matches
+    }, Batting Average: ${(player.runs / player.matches).toFixed(
+      1
+    )}, Total Runs: ${player.runs}, Consistency Rating: A+.
 
 BADGES & ICONS: Most Consistent target symbol with precision rings, Average Master chart icon, 4-star Reliable Batsman rating.
 
 CARD LAYOUT: Sophisticated trading card with silver-gold finish emphasizing consistency and reliability, portrait orientation with premium elegance.`,
 
-    bestAvgBowler: `Create a precision cricket trading card in portrait format for ${player.playerName}, jersey number ${Math.floor(Math.random() * 99) + 1}, representing ${team.name} (${teamCode}), inspired by ${team.inspiration}.
+    bestAvgBowler: `Create a precision cricket trading card in portrait format for ${
+      player.playerName
+    }, jersey number ${Math.floor(Math.random() * 99) + 1}, representing ${
+      team.name
+    } (${teamCode}), inspired by ${team.inspiration}.
 
-DESIGN: Dark metallic theme with silver precision aura and technical elements. Intense ${team.colors} background with precision targeting lines and geometric accuracy patterns. Player in perfect bowling action with ball motion trails.
+DESIGN: Dark metallic theme with silver precision aura and technical elements. Intense ${
+      team.colors
+    } background with precision targeting lines and geometric accuracy patterns. Player in perfect bowling action with ball motion trails.
 
 VISUAL EFFECTS: Metallic silver borders with technical precision lines, targeting beam effects with crosshair patterns. Mechanical precision elements and accuracy indicators throughout the design.
 
-STATS DISPLAY: Stats panel showing Matches: ${player.matches}, Wickets per Match: ${(player.wickets / player.matches).toFixed(1)}, Total Wickets: ${player.wickets}, Economy Rate: ${player.economyRate?.toFixed(1) || 'N/A'}.
+STATS DISPLAY: Stats panel showing Matches: ${
+      player.matches
+    }, Wickets per Match: ${(player.wickets / player.matches).toFixed(
+      1
+    )}, Total Wickets: ${player.wickets}, Economy Rate: ${
+      player.economyRate?.toFixed(1) || "N/A"
+    }.
 
 BADGES & ICONS: Precision Bowler target reticle with accuracy rings, Bowling Machine gear icon with mechanical elements, 4-star Consistent Bowler rating.
 
-CARD LAYOUT: Sleek metallic trading card with precision engineering theme, portrait format showcasing bowling accuracy and consistency.`
+CARD LAYOUT: Sleek metallic trading card with precision engineering theme, portrait format showcasing bowling accuracy and consistency.`,
   };
 
   return basePrompts[category] || basePrompts.explosiveBatsman;
@@ -196,14 +255,14 @@ class ImageGenerationService {
   generateQueue: Map<string, Promise<any>>;
 
   constructor() {
-    this.apiKey = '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';
-    this.baseUrl = 'https://api.openai.com/v1/images/generations';
+    this.apiKey = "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";
+    this.baseUrl = "https://api.openai.com/v1/images/generations";
     this.generateQueue = new Map();
   }
 
   async generateImage(prompt: string, category: string, playerId: number) {
     const cacheKey = `${category}-${playerId}`;
-    
+
     if (this.generateQueue.has(cacheKey)) {
       return this.generateQueue.get(cacheKey);
     }
@@ -224,10 +283,10 @@ class ImageGenerationService {
   async _generateImageInternal(prompt: string) {
     try {
       const response = await fetch(this.baseUrl, {
-        method: 'POST',
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${this.apiKey}`
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${this.apiKey}`,
         },
         body: JSON.stringify({
           model: "gpt-image-1", // Correct model name
@@ -237,24 +296,27 @@ class ImageGenerationService {
           quality: "high", // "high", "medium", or "low"
           size: "1024x1536", // Portrait format for trading cards
           output_format: "png", // GPT-Image-1 uses output_format
-          moderation: "auto" // Content moderation
-        })
+          moderation: "auto", // Content moderation
+        }),
       });
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        console.error('GPT-Image-1 API Error Response:', errorData);
-        throw new Error(`GPT-Image-1 API error: ${response.status} - ${errorData.error?.message || 'Unknown error'}`);
+        console.error("GPT-Image-1 API Error Response:", errorData);
+        throw new Error(
+          `GPT-Image-1 API error: ${response.status} - ${
+            errorData.error?.message || "Unknown error"
+          }`
+        );
       }
 
       const data = await response.json();
       ////console.log('GPT-Image-1 API Success - Base64 received');
-      
+
       // GPT-Image-1 returns base64 data
       return `data:image/png;base64,${data.data[0].b64_json}`;
-      
     } catch (error) {
-      console.error('GPT-Image-1 generation failed:', error);
+      console.error("GPT-Image-1 generation failed:", error);
       throw error;
     }
   }
@@ -263,9 +325,15 @@ class ImageGenerationService {
 const imageService = new ImageGenerationService();
 
 // Custom hook for managing card images
-const useCardImages = (tournament: Tournament, awards: any, leaderboards: any) => {
+const useCardImages = (
+  tournament: Tournament,
+  awards: any,
+  leaderboards: any
+) => {
   const [cardImages, setCardImages] = useState<{ [key: string]: string }>({});
-  const [loadingStates, setLoadingStates] = useState<{ [key: string]: boolean }>({});
+  const [loadingStates, setLoadingStates] = useState<{
+    [key: string]: boolean;
+  }>({});
   const isMounted = useRef(true);
 
   useEffect(() => {
@@ -275,36 +343,46 @@ const useCardImages = (tournament: Tournament, awards: any, leaderboards: any) =
     };
   }, []);
 
-  const generateCardImage = useCallback(async (category: string, player: PlayerStats, teamCode: string) => {
-    if (!player || !isMounted.current) return;
+  const generateCardImage = useCallback(
+    async (category: string, player: PlayerStats, teamCode: string) => {
+      if (!player || !isMounted.current) return;
 
-    const cacheKey = `t_${tournament.id}_p_${player.playerId}_c_${category}`;
-    if (cardImages[cacheKey]) return;
+      const cacheKey = `t_${tournament.id}_p_${player.playerId}_c_${category}`;
+      if (cardImages[cacheKey]) return;
 
-    setLoadingStates(prev => ({ ...prev, [category]: true }));
+      setLoadingStates((prev) => ({ ...prev, [category]: true }));
 
-    try {
-      const cachedImage = await getImage(cacheKey);
-      if (cachedImage && isMounted.current) {
-        setCardImages(prev => ({ ...prev, [cacheKey]: cachedImage }));
-        return;
+      try {
+        const cachedImage = await getImage(cacheKey);
+        if (cachedImage && isMounted.current) {
+          setCardImages((prev) => ({ ...prev, [cacheKey]: cachedImage }));
+          return;
+        }
+
+        const prompt = generateCardPrompt(category, player, teamCode);
+        const imageUrl = await imageService.generateImage(
+          prompt,
+          category,
+          player.playerId
+        );
+
+        if (isMounted.current) {
+          setCardImages((prev) => ({ ...prev, [cacheKey]: imageUrl }));
+          await setImage(cacheKey, imageUrl);
+        }
+      } catch (error) {
+        console.error(
+          `Failed to generate ${category} card for ${player.playerName}:`,
+          error
+        );
+      } finally {
+        if (isMounted.current) {
+          setLoadingStates((prev) => ({ ...prev, [category]: false }));
+        }
       }
-
-      const prompt = generateCardPrompt(category, player, teamCode);
-      const imageUrl = await imageService.generateImage(prompt, category, player.playerId);
-
-      if (isMounted.current) {
-        setCardImages(prev => ({ ...prev, [cacheKey]: imageUrl }));
-        await setImage(cacheKey, imageUrl);
-      }
-    } catch (error) {
-      console.error(`Failed to generate ${category} card for ${player.playerName}:`, error);
-    } finally {
-      if (isMounted.current) {
-        setLoadingStates(prev => ({ ...prev, [category]: false }));
-      }
-    }
-  }, [cardImages]);
+    },
+    [cardImages]
+  );
 
   useEffect(() => {
     const currentTopPlayers = {
@@ -317,23 +395,30 @@ const useCardImages = (tournament: Tournament, awards: any, leaderboards: any) =
 
     Object.entries(currentTopPlayers).forEach(([category, player]) => {
       if (player) {
-        const teamCode = player.teamName?.split(' ').map((word: string) => word[0]).join('') || 'KB';
+        const teamCode =
+          player.teamName
+            ?.split(" ")
+            .map((word: string) => word[0])
+            .join("") || "KB";
         generateCardImage(category, player as PlayerStats, teamCode);
       }
     });
   }, [awards, leaderboards, generateCardImage]);
 
-  const refreshCardImage = useCallback(async (category: string, player: PlayerStats, teamCode: string) => {
-    const cacheKey = `t_${tournament.id}_p_${player.playerId}_c_${category}`;
-    
-    setCardImages(prev => {
-      const newImages = { ...prev };
-      delete newImages[cacheKey];
-      return newImages;
-    });
+  const refreshCardImage = useCallback(
+    async (category: string, player: PlayerStats, teamCode: string) => {
+      const cacheKey = `t_${tournament.id}_p_${player.playerId}_c_${category}`;
 
-    await generateCardImage(category, player, teamCode);
-  }, [generateCardImage, tournament.id]);
+      setCardImages((prev) => {
+        const newImages = { ...prev };
+        delete newImages[cacheKey];
+        return newImages;
+      });
+
+      await generateCardImage(category, player, teamCode);
+    },
+    [generateCardImage, tournament.id]
+  );
 
   return { cardImages, loadingStates, refreshCardImage, generateCardImage };
 };
@@ -347,8 +432,18 @@ const EnhancedTournamentOverview: React.FC<{
   tournamentFantasy: any;
   normalize: any;
   computeFantasyPointsForMatch: any;
-}> = ({ tournament, awards, leaderboards, lastFinished, lastMatchFantasy, tournamentFantasy, normalize, computeFantasyPointsForMatch }) => {
-  const { cardImages, loadingStates, refreshCardImage, generateCardImage } = useCardImages(tournament, awards, leaderboards);
+}> = ({
+  tournament,
+  awards,
+  leaderboards,
+  lastFinished,
+  lastMatchFantasy,
+  tournamentFantasy,
+  normalize,
+  computeFantasyPointsForMatch,
+}) => {
+  const { cardImages, loadingStates, refreshCardImage, generateCardImage } =
+    useCardImages(tournament, awards, leaderboards);
 
   const getCardImage = (category: string, player: PlayerStats) => {
     if (!player) return null;
@@ -356,8 +451,22 @@ const EnhancedTournamentOverview: React.FC<{
     return cardImages[cacheKey];
   };
 
-  const CardWithImage = ({ title, player, category, iconColor }: { title: string; player: PlayerStats | null; category: string; iconColor: string }) => {
-    const teamCode = player?.teamName?.split(' ').map((word: string) => word[0]).join('') || 'KB';
+  const CardWithImage = ({
+    title,
+    player,
+    category,
+    iconColor,
+  }: {
+    title: string;
+    player: PlayerStats | null;
+    category: string;
+    iconColor: string;
+  }) => {
+    const teamCode =
+      player?.teamName
+        ?.split(" ")
+        .map((word: string) => word[0])
+        .join("") || "KB";
     const cardImage = getCardImage(category, player as PlayerStats);
     const isLoading = loadingStates[category];
 
@@ -388,8 +497,8 @@ const EnhancedTournamentOverview: React.FC<{
               {/* Card Image */}
               <div className="relative h-auto bg-gradient-to-br from-gray-100 to-gray-200 rounded-lg overflow-hidden">
                 {cardImage ? (
-                  <img 
-                    src={cardImage} 
+                  <img
+                    src={cardImage}
                     alt={`${player.playerName} ${category} card`}
                     className="w-full h-full object-cover"
                   />
@@ -397,14 +506,18 @@ const EnhancedTournamentOverview: React.FC<{
                   <div className="flex items-center justify-center h-full">
                     <div className="text-center">
                       <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2" />
-                      <p className="text-xs text-gray-500">Generating card...</p>
+                      <p className="text-xs text-gray-500">
+                        Generating card...
+                      </p>
                     </div>
                   </div>
                 ) : (
                   <div className="flex items-center justify-center h-full">
                     <div className="text-center">
                       <ImageIcon className="w-8 h-8 mx-auto mb-2 text-gray-400" />
-                      <p className="text-xs text-gray-500">Cricket Attax Card</p>
+                      <p className="text-xs text-gray-500">
+                        Cricket Attax Card
+                      </p>
                     </div>
                   </div>
                 )}
@@ -417,22 +530,35 @@ const EnhancedTournamentOverview: React.FC<{
                   <p className="text-muted-foreground">{player.teamName}</p>
                 </div>
                 <div className="text-right">
-                  {category === 'explosiveBatsman' && (
+                  {category === "explosiveBatsman" && (
                     <>
-                      <p className="font-semibold">{((player.explosiveness || 0) * 100).toFixed(1)} EI</p>
-                      <p className="text-muted-foreground">{player.fours}x4, {player.sixes}x6</p>
+                      <p className="font-semibold">
+                        {((player.explosiveness || 0) * 100).toFixed(1)} EI
+                      </p>
+                      <p className="text-muted-foreground">
+                        {player.fours}x4, {player.sixes}x6
+                      </p>
                     </>
                   )}
-                  {category === 'bestAvgBatsman' && (
+                  {category === "bestAvgBatsman" && (
                     <>
-                      <p className="font-semibold">{(player.runs / player.matches).toFixed(1)} Avg</p>
-                      <p className="text-muted-foreground">{player.runs} runs</p>
+                      <p className="font-semibold">
+                        {(player.runs / player.matches).toFixed(1)} Avg
+                      </p>
+                      <p className="text-muted-foreground">
+                        {player.runs} runs
+                      </p>
                     </>
                   )}
-                  {category === 'bestAvgBowler' && (
+                  {category === "bestAvgBowler" && (
                     <>
-                      <p className="font-semibold">{(player.wickets / player.matches).toFixed(1)} Wkts/Match</p>
-                      <p className="text-muted-foreground">{player.wickets} wickets</p>
+                      <p className="font-semibold">
+                        {(player.wickets / player.matches).toFixed(1)}{" "}
+                        Wkts/Match
+                      </p>
+                      <p className="text-muted-foreground">
+                        {player.wickets} wickets
+                      </p>
                     </>
                   )}
                 </div>
@@ -455,17 +581,30 @@ const EnhancedTournamentOverview: React.FC<{
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
-            {['explosiveBatsman', 'bestAvgBatsman', 'bestAvgBowler', 'orangeCap', 'purpleCap'].map(category => {
-              const player = category === 'orangeCap' ? leaderboards.byRuns?.[0] :
-                           category === 'purpleCap' ? leaderboards.byWkts?.[0] :
-                           awards[category];
-              
+            {[
+              "explosiveBatsman",
+              "bestAvgBatsman",
+              "bestAvgBowler",
+              "orangeCap",
+              "purpleCap",
+            ].map((category) => {
+              const player =
+                category === "orangeCap"
+                  ? leaderboards.byRuns?.[0]
+                  : category === "purpleCap"
+                  ? leaderboards.byWkts?.[0]
+                  : awards[category];
+
               return (
                 <button
                   key={category}
                   onClick={() => {
                     if (player) {
-                      const teamCode = player.teamName?.split(' ').map((word: string) => word[0]).join('') || 'KB';
+                      const teamCode =
+                        player.teamName
+                          ?.split(" ")
+                          .map((word: string) => word[0])
+                          .join("") || "KB";
                       ////console.log(`Manual generation for ${category}:`, player.playerName);
                       generateCardImage(category, player, teamCode);
                     }
@@ -473,13 +612,16 @@ const EnhancedTournamentOverview: React.FC<{
                   disabled={loadingStates[category] || !player}
                   className="px-3 py-2 bg-blue-600 text-white rounded text-xs hover:bg-blue-700 disabled:bg-gray-400"
                 >
-                  {loadingStates[category] ? 'Generating...' : `Generate ${category}`}
+                  {loadingStates[category]
+                    ? "Generating..."
+                    : `Generate ${category}`}
                 </button>
               );
             })}
           </div>
           <div className="mt-3 text-xs text-blue-700">
-            Check browser console for generation logs. API Key configured: {imageService.apiKey ? 'Yes' : 'No'}
+            Check browser console for generation logs. API Key configured:{" "}
+            {imageService.apiKey ? "Yes" : "No"}
           </div>
         </CardContent>
       </Card>
@@ -493,10 +635,12 @@ const EnhancedTournamentOverview: React.FC<{
             <div>
               <h3 className="font-semibold mb-2">Format</h3>
               <p className="text-sm text-muted-foreground">
-                {tournament.settings.matchType} • {tournament.settings.oversPerInnings} overs per innings
+                {tournament.settings.matchType} •{" "}
+                {tournament.settings.oversPerInnings} overs per innings
               </p>
               <p className="text-sm text-muted-foreground">
-                Group Stage: {tournament.settings.groupStageRounds} rounds • Top {tournament.settings.topTeamsAdvance} advance
+                Group Stage: {tournament.settings.groupStageRounds} rounds • Top{" "}
+                {tournament.settings.topTeamsAdvance} advance
               </p>
             </div>
             <div>
@@ -505,7 +649,11 @@ const EnhancedTournamentOverview: React.FC<{
                 {tournament.teams.map((team: TournamentTeam) => (
                   <div key={team.id} className="flex items-center gap-2">
                     {team.logo ? (
-                      <img src={team.logo as string} alt={`${team.name} logo`} className="w-5 h-5 rounded" />
+                      <img
+                        src={team.logo as string}
+                        alt={`${team.name} logo`}
+                        className="w-5 h-5 rounded"
+                      />
                     ) : (
                       <div className="w-5 h-5 bg-muted rounded-full flex items-center justify-center text-xs font-bold">
                         {team.name.charAt(0).toUpperCase()}
@@ -553,7 +701,16 @@ const EnhancedTournamentOverview: React.FC<{
               </div>
               {leaderboards.byRuns[0] && (
                 <button
-                  onClick={() => refreshCardImage('orangeCap', leaderboards.byRuns[0], leaderboards.byRuns[0].teamName?.split(' ').map((word: string) => word[0]).join('') || 'KB')}
+                  onClick={() =>
+                    refreshCardImage(
+                      "orangeCap",
+                      leaderboards.byRuns[0],
+                      leaderboards.byRuns[0].teamName
+                        ?.split(" ")
+                        .map((word: string) => word[0])
+                        .join("") || "KB"
+                    )
+                  }
                   disabled={loadingStates.orangeCap}
                   className="p-1 hover:bg-gray-100 rounded"
                   title="Regenerate Orange Cap card"
@@ -571,9 +728,11 @@ const EnhancedTournamentOverview: React.FC<{
             {leaderboards.byRuns[0] && (
               <div className="mb-4">
                 <div className="relative h-auto bg-gradient-to-br from-orange-100 to-orange-200 rounded-lg overflow-hidden">
-                  {getCardImage('orangeCap', leaderboards.byRuns[0]) ? (
-                    <img 
-                      src={getCardImage('orangeCap', leaderboards.byRuns[0]) || ''} 
+                  {getCardImage("orangeCap", leaderboards.byRuns[0]) ? (
+                    <img
+                      src={
+                        getCardImage("orangeCap", leaderboards.byRuns[0]) || ""
+                      }
                       alt={`${leaderboards.byRuns[0].playerName} Orange Cap card`}
                       className="w-full h-full object-cover"
                     />
@@ -581,14 +740,18 @@ const EnhancedTournamentOverview: React.FC<{
                     <div className="flex items-center justify-center h-full">
                       <div className="text-center">
                         <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2" />
-                        <p className="text-xs text-gray-500">Generating Orange Cap card...</p>
+                        <p className="text-xs text-gray-500">
+                          Generating Orange Cap card...
+                        </p>
                       </div>
                     </div>
                   ) : (
                     <div className="flex items-center justify-center h-full">
                       <div className="text-center">
                         <Award className="w-8 h-8 mx-auto mb-2 text-orange-400" />
-                        <p className="text-xs text-orange-600 font-medium">Orange Cap Leader</p>
+                        <p className="text-xs text-orange-600 font-medium">
+                          Orange Cap Leader
+                        </p>
                       </div>
                     </div>
                   )}
@@ -597,13 +760,20 @@ const EnhancedTournamentOverview: React.FC<{
             )}
             <div className="space-y-2">
               {leaderboards.byRuns.map((player: PlayerStats, index: number) => (
-                <div key={player.playerId} className="flex items-center justify-between">
+                <div
+                  key={player.playerId}
+                  className="flex items-center justify-between"
+                >
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-medium">{index + 1}.</span>
                     <span className="text-sm">{player.playerName}</span>
-                    <Badge variant="outline" className="text-xs">{player.teamName}</Badge>
+                    <Badge variant="outline" className="text-xs">
+                      {player.teamName}
+                    </Badge>
                   </div>
-                  <span className="text-sm font-semibold">{player.runs} runs</span>
+                  <span className="text-sm font-semibold">
+                    {player.runs} runs
+                  </span>
                 </div>
               ))}
             </div>
@@ -619,7 +789,16 @@ const EnhancedTournamentOverview: React.FC<{
               </div>
               {leaderboards.byWkts[0] && (
                 <button
-                  onClick={() => refreshCardImage('purpleCap', leaderboards.byWkts[0], leaderboards.byWkts[0].teamName?.split(' ').map((word: string) => word[0]).join('') || 'KB')}
+                  onClick={() =>
+                    refreshCardImage(
+                      "purpleCap",
+                      leaderboards.byWkts[0],
+                      leaderboards.byWkts[0].teamName
+                        ?.split(" ")
+                        .map((word: string) => word[0])
+                        .join("") || "KB"
+                    )
+                  }
                   disabled={loadingStates.purpleCap}
                   className="p-1 hover:bg-gray-100 rounded"
                   title="Regenerate Purple Cap card"
@@ -637,9 +816,9 @@ const EnhancedTournamentOverview: React.FC<{
             {leaderboards.byWkts[0] && (
               <div className="mb-4">
                 <div className="relative h-auto bg-gradient-to-br from-purple-100 to-purple-200 rounded-lg overflow-hidden">
-                  {getCardImage('purpleCap', leaderboards.byWkts[0]) ? (
-                    <img 
-                      src={getCardImage('purpleCap', leaderboards.byWkts[0])} 
+                  {getCardImage("purpleCap", leaderboards.byWkts[0]) ? (
+                    <img
+                      src={getCardImage("purpleCap", leaderboards.byWkts[0])}
                       alt={`${leaderboards.byWkts[0].playerName} Purple Cap card`}
                       className="w-full h-full object-cover"
                     />
@@ -647,14 +826,18 @@ const EnhancedTournamentOverview: React.FC<{
                     <div className="flex items-center justify-center h-full">
                       <div className="text-center">
                         <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2" />
-                        <p className="text-xs text-gray-500">Generating Purple Cap card...</p>
+                        <p className="text-xs text-gray-500">
+                          Generating Purple Cap card...
+                        </p>
                       </div>
                     </div>
                   ) : (
                     <div className="flex items-center justify-center h-full">
                       <div className="text-center">
                         <Award className="w-8 h-8 mx-auto mb-2 text-purple-400" />
-                        <p className="text-xs text-purple-600 font-medium">Purple Cap Leader</p>
+                        <p className="text-xs text-purple-600 font-medium">
+                          Purple Cap Leader
+                        </p>
                       </div>
                     </div>
                   )}
@@ -663,13 +846,20 @@ const EnhancedTournamentOverview: React.FC<{
             )}
             <div className="space-y-2">
               {leaderboards.byWkts.map((player: PlayerStats, index: number) => (
-                <div key={player.playerId} className="flex items-center justify-between">
+                <div
+                  key={player.playerId}
+                  className="flex items-center justify-between"
+                >
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-medium">{index + 1}.</span>
                     <span className="text-sm">{player.playerName}</span>
-                    <Badge variant="outline" className="text-xs">{player.teamName}</Badge>
+                    <Badge variant="outline" className="text-xs">
+                      {player.teamName}
+                    </Badge>
                   </div>
-                  <span className="text-sm font-semibold">{player.wickets} wkts</span>
+                  <span className="text-sm font-semibold">
+                    {player.wickets} wkts
+                  </span>
                 </div>
               ))}
             </div>
@@ -680,14 +870,21 @@ const EnhancedTournamentOverview: React.FC<{
       {/* Rest of your existing fantasy components remain unchanged */}
       {lastFinished && (
         <Card>
-          <CardHeader><CardTitle>Top Fantasy Players (Last Match)</CardTitle></CardHeader>
+          <CardHeader>
+            <CardTitle>Top Fantasy Players (Last Match)</CardTitle>
+          </CardHeader>
           <CardContent className="space-y-2">
             {(() => {
-              const widths = normalize(lastMatchFantasy.map((p: any) => p.points));
+              const widths = normalize(
+                lastMatchFantasy.map((p: any) => p.points)
+              );
               return lastMatchFantasy.map((p: any, idx: number) => (
                 <div key={p.playerId} className="space-y-1">
                   <div className="flex items-center justify-between text-sm">
-                    <div className="flex items-center gap-2"><span className="font-medium">{idx+1}.</span> {p.playerName}</div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium">{idx + 1}.</span>{" "}
+                      {p.playerName}
+                    </div>
                     <div className="font-semibold">{p.points} pts</div>
                   </div>
                   <Progress value={widths[idx]} className="h-1.5" />
@@ -700,14 +897,21 @@ const EnhancedTournamentOverview: React.FC<{
 
       {tournamentFantasy.length > 0 && (
         <Card>
-          <CardHeader><CardTitle>Fantasy Leaderboard (Tournament)</CardTitle></CardHeader>
+          <CardHeader>
+            <CardTitle>Fantasy Leaderboard (Tournament)</CardTitle>
+          </CardHeader>
           <CardContent className="space-y-2">
             {(() => {
-              const widths = normalize(tournamentFantasy.map((p: any) => p.points));
+              const widths = normalize(
+                tournamentFantasy.map((p: any) => p.points)
+              );
               return tournamentFantasy.map((p: any, idx: number) => (
                 <div key={p.playerId} className="space-y-1">
                   <div className="flex items-center justify-between text-sm">
-                    <div className="flex items-center gap-2"><span className="font-medium">{idx+1}.</span> {p.playerName}</div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium">{idx + 1}.</span>{" "}
+                      {p.playerName}
+                    </div>
                     <div className="font-semibold">{p.points} pts</div>
                   </div>
                   <Progress value={widths[idx]} className="h-1.5" />
@@ -720,16 +924,32 @@ const EnhancedTournamentOverview: React.FC<{
 
       {/* Post-match fantasy top 5 (if recent finished match exists) */}
       {(() => {
-        const finished = [...tournament.matches].filter(m => m.status === 'finished' && m.matchData).sort((a,b)=> (b.completedDate? new Date(b.completedDate).getTime():0) - (a.completedDate? new Date(a.completedDate).getTime():0));
+        const finished = [...tournament.matches]
+          .filter((m) => m.status === "finished" && m.matchData)
+          .sort(
+            (a, b) =>
+              (b.completedDate ? new Date(b.completedDate).getTime() : 0) -
+              (a.completedDate ? new Date(a.completedDate).getTime() : 0)
+          );
         if (!finished.length) return null;
-        const topFantasy = computeFantasyPointsForMatch(finished[0].matchData as Match);
+        const topFantasy = computeFantasyPointsForMatch(
+          finished[0].matchData as Match
+        );
         return (
           <Card>
-            <CardHeader><CardTitle>Top Fantasy Players (Last Match)</CardTitle></CardHeader>
+            <CardHeader>
+              <CardTitle>Top Fantasy Players (Last Match)</CardTitle>
+            </CardHeader>
             <CardContent>
               {topFantasy.map((p: any, idx: number) => (
-                <div key={p.playerId} className="flex items-center justify-between text-sm">
-                  <div className="flex items-center gap-2"><span className="font-medium">{idx+1}.</span> {p.playerName}</div>
+                <div
+                  key={p.playerId}
+                  className="flex items-center justify-between text-sm"
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium">{idx + 1}.</span>{" "}
+                    {p.playerName}
+                  </div>
                   <div className="font-semibold">{p.points} pts</div>
                 </div>
               ))}
@@ -740,7 +960,6 @@ const EnhancedTournamentOverview: React.FC<{
     </div>
   );
 };
-
 
 function stripBase64FieldsFromTournament(tournament: Tournament) {
   // Remove base64 from teams
@@ -755,25 +974,27 @@ function stripBase64FieldsFromTournament(tournament: Tournament) {
     };
   });
   // Remove base64 from matches' teams if present
-  const cleanMatches = (tournament.matches || []).map((match: TournamentMatch) => {
-    // If match.matchData exists, clean its teams as well
-    let cleanMatchData = match.matchData;
-    if (match.matchData && Array.isArray(match.matchData.teams)) {
-      cleanMatchData = {
-        ...match.matchData,
-        teams: match.matchData.teams.map((team: Team) => {
-          const { logo, ...rest } = team;
-          return {
-            ...rest,
-            ...(logo && typeof logo === "string" && !logo.startsWith("data:")
-              ? { logo }
-              : {}),
-          };
-        }),
-      };
+  const cleanMatches = (tournament.matches || []).map(
+    (match: TournamentMatch) => {
+      // If match.matchData exists, clean its teams as well
+      let cleanMatchData = match.matchData;
+      if (match.matchData && Array.isArray(match.matchData.teams)) {
+        cleanMatchData = {
+          ...match.matchData,
+          teams: match.matchData.teams.map((team: Team) => {
+            const { logo, ...rest } = team;
+            return {
+              ...rest,
+              ...(logo && typeof logo === "string" && !logo.startsWith("data:")
+                ? { logo }
+                : {}),
+            };
+          }),
+        };
+      }
+      return { ...match, matchData: cleanMatchData };
     }
-    return { ...match, matchData: cleanMatchData };
-  });
+  );
   return {
     ...tournament,
     teams: cleanTeams,
@@ -1318,23 +1539,29 @@ export default function TournamentDashboard({
         `match_backup_${tournament.id}_${currentTournamentMatchId}`,
         JSON.stringify(matchBackup)
       );
-      console.log(`Match backup saved successfully. Size: ${JSON.stringify(matchBackup).length} characters`);
+      console.log(
+        `Match backup saved successfully. Size: ${
+          JSON.stringify(matchBackup).length
+        } characters`
+      );
     } catch (error) {
       console.error("Failed to save match backup to localStorage:", error);
-      if (error instanceof Error && error.name === 'QuotaExceededError') {
+      if (error instanceof Error && error.name === "QuotaExceededError") {
         // Try to clear old backups and retry
         const keys = Object.keys(localStorage);
-        const matchBackupKeys = keys.filter(key => key.startsWith('match_backup_'));
-        
+        const matchBackupKeys = keys.filter((key) =>
+          key.startsWith("match_backup_")
+        );
+
         // Remove old match backups (keep only the 3 most recent)
         if (matchBackupKeys.length > 3) {
           const sortedKeys = matchBackupKeys.sort();
           const keysToRemove = sortedKeys.slice(0, sortedKeys.length - 3);
-          keysToRemove.forEach(key => {
+          keysToRemove.forEach((key) => {
             localStorage.removeItem(key);
             console.log(`Removed old backup: ${key}`);
           });
-          
+
           // Try saving again
           try {
             localStorage.setItem(
@@ -1347,14 +1574,16 @@ export default function TournamentDashboard({
             toast({
               variant: "destructive",
               title: "Storage Full",
-              description: "Unable to save match backup. Consider clearing browser storage.",
+              description:
+                "Unable to save match backup. Consider clearing browser storage.",
             });
           }
         } else {
           toast({
             variant: "destructive",
             title: "Storage Full",
-            description: "Unable to save match backup. Browser storage quota exceeded.",
+            description:
+              "Unable to save match backup. Browser storage quota exceeded.",
           });
         }
       }
@@ -1532,7 +1761,6 @@ export default function TournamentDashboard({
       finishedMatches.length > 0 &&
       pointsTable.every((t) => t.points === 0)
     ) {
-
       // Optionally, trigger a recalculation or force update here if needed
     }
   }, [tournament, tournament.teams, tournament.matches]);
@@ -1634,8 +1862,6 @@ export default function TournamentDashboard({
             const match = tournament.matches.find((m) => m.id === matchId);
 
             if (match && (!match.matchData || match.status === "pending")) {
-
-
               // Update match with recovered data
               const updatedMatches = tournament.matches.map((m) =>
                 m.id === matchId
@@ -1685,17 +1911,13 @@ export default function TournamentDashboard({
     const stats: PlayerStats[] = [];
     const playerMap = new Map<number, PlayerStats>();
 
-  
     // Log the first completed match structure to understand data format
     const firstCompletedMatch = tournament.matches.find(
       (m) => m.status === "finished"
     );
     if (firstCompletedMatch) {
-
       if (firstCompletedMatch.matchData?.innings) {
-        firstCompletedMatch.matchData.innings.forEach((innings, index) => {
-
-        });
+        firstCompletedMatch.matchData.innings.forEach((innings, index) => {});
       }
     }
 
@@ -1711,19 +1933,15 @@ export default function TournamentDashboard({
           // Get batting team players
           const battingTeam = innings.battingTeam;
 
-
           // Find the tournament team by name instead of ID
           const tournamentTeam = tournament.teams.find(
             (t) => t.name === battingTeam.name
           );
           if (!tournamentTeam) {
-
             return;
           }
 
           battingTeam.players.forEach((player) => {
-
-
             let playerStat = playerMap.get(player.id);
             if (!playerStat) {
               // Create new player stat if it doesn't exist
@@ -1746,7 +1964,6 @@ export default function TournamentDashboard({
                 economyRate: 0,
               };
               playerMap.set(player.id, playerStat);
-
             }
 
             // Add batting stats
@@ -1754,26 +1971,20 @@ export default function TournamentDashboard({
             playerStat.ballsFaced += player.batting.ballsFaced;
             playerStat.fours += player.batting.fours;
             playerStat.sixes += player.batting.sixes;
-
-
           });
 
           // Get bowling team players
           const bowlingTeam = innings.bowlingTeam;
-
 
           // Find the tournament team by name instead of ID
           const tournamentBowlingTeam = tournament.teams.find(
             (t) => t.name === bowlingTeam.name
           );
           if (!tournamentBowlingTeam) {
-
             return;
           }
 
           bowlingTeam.players.forEach((player) => {
-
-
             let playerStat = playerMap.get(player.id);
             if (!playerStat) {
               // Create new player stat if it doesn't exist
@@ -1796,7 +2007,6 @@ export default function TournamentDashboard({
                 economyRate: 0,
               };
               playerMap.set(player.id, playerStat);
-
             }
 
             // Add bowling stats
@@ -1804,8 +2014,6 @@ export default function TournamentDashboard({
             playerStat.ballsBowled += player.bowling.ballsBowled;
             playerStat.runsConceded += player.bowling.runsConceded;
             playerStat.maidens += player.bowling.maidens;
-
-
           });
         });
 
@@ -1843,7 +2051,6 @@ export default function TournamentDashboard({
     });
 
     const finalStats = Array.from(playerMap.values());
-
 
     setPlayerStats(finalStats);
   };
@@ -2098,11 +2305,12 @@ export default function TournamentDashboard({
       console.log(`Match pause backup saved successfully`);
     } catch (error) {
       console.error("Failed to save pause backup to localStorage:", error);
-      if (error instanceof Error && error.name === 'QuotaExceededError') {
+      if (error instanceof Error && error.name === "QuotaExceededError") {
         toast({
           variant: "destructive",
           title: "Storage Full",
-          description: "Unable to save match backup. Browser storage quota exceeded.",
+          description:
+            "Unable to save match backup. Browser storage quota exceeded.",
         });
       }
     }
@@ -2195,7 +2403,6 @@ export default function TournamentDashboard({
       return;
     }
 
-
     // Calculate match result
     let matchResultText = "";
     let winnerTeamName: string | null = null;
@@ -2241,8 +2448,6 @@ export default function TournamentDashboard({
       return;
     }
 
-
-
     // Persist player histories
     updatePlayerHistoriesFromMatch(matchResult, tournament.id);
 
@@ -2266,7 +2471,6 @@ export default function TournamentDashboard({
     );
 
     const thisMatch = updatedMatches.find((m) => m.id === tournamentMatch.id)!;
-
 
     // Calculate team performance from match data
     // [debug used for filtering] Log all match statuses before points calculation
@@ -2372,7 +2576,6 @@ export default function TournamentDashboard({
       };
 
       // [debug used for filtering] Log points calculation for each team
-
     });
 
     // Update playoff participants
@@ -3110,18 +3313,18 @@ export default function TournamentDashboard({
             <TabsTrigger value="auction">Auction</TabsTrigger>
           )}
         </TabsList>
-<TabsContent value="overview" className="space-y-6">
-        <EnhancedTournamentOverview
-          tournament={tournament}
-          awards={awards}
-          leaderboards={leaderboards}
-          lastFinished={lastFinished}
-          lastMatchFantasy={lastMatchFantasy}
-          tournamentFantasy={tournamentFantasy}
-          normalize={normalize}
-          computeFantasyPointsForMatch={computeFantasyPointsForMatch}
-        />
-</TabsContent>
+        <TabsContent value="overview" className="space-y-6">
+          <EnhancedTournamentOverview
+            tournament={tournament}
+            awards={awards}
+            leaderboards={leaderboards}
+            lastFinished={lastFinished}
+            lastMatchFantasy={lastMatchFantasy}
+            tournamentFantasy={tournamentFantasy}
+            normalize={normalize}
+            computeFantasyPointsForMatch={computeFantasyPointsForMatch}
+          />
+        </TabsContent>
         <TabsContent value="awards" className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <Card>
@@ -3873,7 +4076,6 @@ export default function TournamentDashboard({
                 <TableBody>
                   {/* [debug used for filtering] Log teams used for points table */}
                   {(() => {
-
                     return null;
                   })()}
                   {calculatedTeams
@@ -3928,7 +4130,6 @@ export default function TournamentDashboard({
         <TabsContent value="matches" className="space-y-6">
           {/* [debug used for filtering] Log all matches for this tournament */}
           {(() => {
-
             return null;
           })()}
           <Card>

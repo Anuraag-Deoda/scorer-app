@@ -27,6 +27,9 @@ model Player {
   careerHistory PlayerCareerHistory[]
   achievements PlayerAchievement[]
   transfers PlayerTransfer[]
+  partnershipsAsPlayer1 Partnership[] @relation("Player1Partnership")
+  partnershipsAsPlayer2 Partnership[] @relation("Player2Partnership")
+  battingPositionStats BattingPositionStats[]
 }
 
 model Team {
@@ -47,6 +50,13 @@ model Team {
   careerHistory PlayerCareerHistory[]
   transfersFrom PlayerTransfer[] @relation("TransferFrom")
   transfersTo   PlayerTransfer[] @relation("TransferTo")
+  partnershipRecords PartnershipRecord[]
+  
+  // Team historical performance
+  teamHistory TeamHistory?
+  tournamentHistories TeamTournamentHistory[]
+  headToHeadAsOpponent TeamHeadToHead[] @relation("OpponentTeam")
+  compositions TeamComposition[]
 }
 
 model Tournament {
@@ -72,6 +82,8 @@ model Tournament {
   careerHistory PlayerCareerHistory[]
   achievements PlayerAchievement[]
   transfers   PlayerTransfer[]
+  partnershipRecords PartnershipRecord[]
+  battingPositionStats BattingPositionStats[]
 }
 
 model TournamentTeam {
@@ -418,5 +430,190 @@ model BattingPositionStats {
   tournament   Tournament? @relation(fields: [tournamentId], references: [id])
   
   @@unique([playerId, position, tournamentId])
+}
+
+// Team Historical Performance Models
+model TeamHistory {
+  id           Int       @id @default(autoincrement())
+  teamId       Int
+  team         Team      @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  
+  // Overall career statistics
+  totalTournaments Int   @default(0)
+  totalMatches    Int    @default(0)
+  matchesWon      Int    @default(0)
+  matchesLost     Int    @default(0)
+  matchesTied     Int    @default(0)
+  
+  // Performance metrics
+  winPercentage   Float  @default(0)
+  averageNetRunRate Float @default(0)
+  totalRunsScored Int    @default(0)
+  totalRunsConceded Int  @default(0)
+  totalOversFaced Int    @default(0)
+  totalOversBowled Int   @default(0)
+  
+  // Tournament achievements
+  tournamentsWon  Int    @default(0)
+  finalsReached   Int    @default(0)
+  playoffsReached Int    @default(0)
+  
+  // Records
+  highestTeamTotal Int   @default(0)
+  lowestTeamTotal  Int?
+  bestNetRunRate   Float @default(0)
+  worstNetRunRate  Float @default(0)
+  
+  // Timeline
+  firstTournament DateTime?
+  lastTournament  DateTime?
+  lastUpdated     DateTime @default(now()) @updatedAt
+  
+  // Tournament history records
+  tournamentHistories TeamTournamentHistory[]
+  headToHeadRecords   TeamHeadToHead[]
+  venueRecords        TeamVenueRecord[]
+  
+  @@unique([teamId])
+}
+
+model TeamTournamentHistory {
+  id           Int       @id @default(autoincrement())
+  teamHistoryId Int
+  teamHistory  TeamHistory @relation(fields: [teamHistoryId], references: [id], onDelete: Cascade)
+  tournamentId String
+  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  teamId       Int
+  team         Team      @relation(fields: [teamId], references: [id])
+  
+  // Tournament performance
+  position     Int?      // Final position in tournament
+  points       Int       @default(0)
+  matchesPlayed Int      @default(0)
+  matchesWon   Int       @default(0)
+  matchesLost  Int       @default(0)
+  matchesTied  Int       @default(0)
+  netRunRate   Float     @default(0)
+  
+  // Tournament stats
+  runsScored   Int       @default(0)
+  runsConceded Int       @default(0)
+  oversFaced   Int       @default(0)
+  oversBowled  Int       @default(0)
+  
+  // Squad composition
+  squadSize    Int       @default(0)
+  captainId    Int?
+  captainName  String?
+  
+  // Tournament outcome
+  result       String?   // 'winner' | 'runner-up' | 'semi-finalist' | 'quarter-finalist' | 'group-stage'
+  eliminatedBy String?   // Team name that eliminated them
+  eliminatedIn String?   // 'group' | 'qualifier1' | 'eliminator' | 'qualifier2' | 'final'
+  
+  // Timeline
+  startDate    DateTime?
+  endDate      DateTime?
+  
+  @@unique([teamHistoryId, tournamentId])
+}
+
+model TeamHeadToHead {
+  id           Int       @id @default(autoincrement())
+  teamHistoryId Int
+  teamHistory  TeamHistory @relation(fields: [teamHistoryId], references: [id], onDelete: Cascade)
+  teamId       Int       // The team this record belongs to
+  opponentId   Int       // The opponent team
+  opponent     Team      @relation("OpponentTeam", fields: [opponentId], references: [id])
+  
+  // Head-to-head statistics
+  matchesPlayed Int      @default(0)
+  matchesWon   Int       @default(0)
+  matchesLost  Int       @default(0)
+  matchesTied  Int       @default(0)
+  
+  // Performance metrics
+  winPercentage Float    @default(0)
+  averageMargin Float    @default(0) // Average winning/losing margin
+  totalRunsScored Int    @default(0)
+  totalRunsConceded Int  @default(0)
+  
+  // Recent form (last 5 matches)
+  recentForm   String?   // e.g., "WWLWL"
+  lastMeeting  DateTime?
+  lastResult   String?   // 'won' | 'lost' | 'tied'
+  
+  // Context analysis
+  homeWins     Int       @default(0)
+  awayWins     Int       @default(0)
+  neutralWins  Int       @default(0)
+  
+  @@unique([teamHistoryId, opponentId])
+}
+
+model TeamVenueRecord {
+  id           Int       @id @default(autoincrement())
+  teamHistoryId Int
+  teamHistory  TeamHistory @relation(fields: [teamHistoryId], references: [id], onDelete: Cascade)
+  teamId       Int
+  venue        String
+  
+  // Venue statistics
+  matchesPlayed Int      @default(0)
+  matchesWon   Int       @default(0)
+  matchesLost  Int       @default(0)
+  matchesTied  Int       @default(0)
+  
+  // Performance metrics
+  winPercentage Float    @default(0)
+  averageScore Int       @default(0)
+  averageConceded Int    @default(0)
+  
+  // Records at venue
+  highestScore Int       @default(0)
+  lowestScore  Int?
+  bestNetRunRate Float  @default(0)
+  
+  // Timeline
+  firstMatch   DateTime?
+  lastMatch    DateTime?
+  
+  @@unique([teamHistoryId, venue])
+}
+
+// Team Composition Evolution
+model TeamComposition {
+  id           Int       @id @default(autoincrement())
+  teamId       Int
+  team         Team      @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  tournamentId String
+  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  
+  // Squad analysis
+  totalPlayers Int       @default(0)
+  batsmen      Int       @default(0)
+  bowlers      Int       @default(0)
+  allRounders  Int       @default(0)
+  wicketKeepers Int      @default(0)
+  
+  // Experience distribution
+  newPlayers   Int       @default(0) // First tournament
+  experiencedPlayers Int @default(0) // 2+ tournaments
+  veteranPlayers Int     @default(0) // 5+ tournaments
+  
+  // Age/Rating distribution
+  averageRating Float    @default(0)
+  highestRating Int      @default(0)
+  lowestRating  Int      @default(0)
+  
+  // Squad stability
+  retainedFromPrevious Int @default(0)
+  newSignings  Int       @default(0)
+  
+  // Performance correlation
+  squadValue   Float     @default(0) // Sum of player ratings
+  squadBalance Float     @default(0) // Balance score based on role distribution
+  
+  @@unique([teamId, tournamentId])
 }
 

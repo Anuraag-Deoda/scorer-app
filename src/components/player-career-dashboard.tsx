@@ -32,6 +32,9 @@ import {
   Award,
   ArrowUpRight,
   ArrowDownRight,
+  Target,
+  Zap,
+  BarChart3,
 } from "lucide-react";
 
 interface PlayerCareerData {
@@ -280,9 +283,11 @@ export function PlayerCareerDashboard({
       </div>
 
       <Tabs defaultValue="timeline" className="w-full">
-        <TabsList className="grid w-full grid-cols-5">
+        <TabsList className="grid w-full grid-cols-7">
           <TabsTrigger value="timeline">Career Timeline</TabsTrigger>
           <TabsTrigger value="performance">Performance</TabsTrigger>
+          <TabsTrigger value="partnerships">Partnerships</TabsTrigger>
+          <TabsTrigger value="positions">Batting Positions</TabsTrigger>
           <TabsTrigger value="achievements">Achievements</TabsTrigger>
           <TabsTrigger value="transfers">Transfers</TabsTrigger>
           <TabsTrigger value="stats">Detailed Stats</TabsTrigger>
@@ -340,6 +345,16 @@ export function PlayerCareerDashboard({
               </div>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        {/* Partnerships */}
+        <TabsContent value="partnerships" className="space-y-4">
+          <PartnershipAnalysisTab playerId={playerId} />
+        </TabsContent>
+
+        {/* Batting Positions */}
+        <TabsContent value="positions" className="space-y-4">
+          <BattingPositionAnalysisTab playerId={playerId} />
         </TabsContent>
 
         {/* Performance Trends */}
@@ -657,6 +672,480 @@ export function PlayerCareerDashboard({
           </div>
         </TabsContent>
       </Tabs>
+    </div>
+  );
+}
+
+// Partnership Analysis Component
+function PartnershipAnalysisTab({ playerId }: { playerId: number }) {
+  const [partnershipData, setPartnershipData] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchPartnershipData();
+  }, [playerId]);
+
+  const fetchPartnershipData = async () => {
+    try {
+      setLoading(true);
+      // Get all tournaments for this player
+      const tournamentsResponse = await fetch(`/api/player-career?playerId=${playerId}`);
+      const playerData = await tournamentsResponse.json();
+      
+      // Get the current player's name
+      const currentPlayerName = playerData.player.name;
+      
+      const allPartnerships: any[] = [];
+      
+      // Fetch partnership data for each tournament (without playerId filter)
+      for (const tournament of playerData.teamTimeline) {
+        try {
+          const response = await fetch(`/api/partnership-analysis?tournamentId=${tournament.tournamentId}`);
+          if (response.ok) {
+            const data = await response.json();
+            // Filter partnerships that include the current player by name
+            const playerPartnerships = data.topPartnerships.filter((p: any) => 
+              p.player1Name === currentPlayerName || p.player2Name === currentPlayerName
+            );
+            allPartnerships.push(...playerPartnerships.map((p: any) => ({
+              ...p,
+              tournamentName: tournament.tournamentName
+            })));
+          }
+        } catch (error) {
+          console.error(`Error fetching partnerships for ${tournament.tournamentName}:`, error);
+        }
+      }
+
+      // Calculate partnership chemistry
+      const partnershipMap = new Map();
+      allPartnerships.forEach(partnership => {
+        const partnerName = partnership.player1Name === currentPlayerName ? partnership.player2Name : partnership.player1Name;
+        const partnerId = partnership.player1Name === currentPlayerName ? partnership.player2Id : partnership.player1Id;
+        
+        if (!partnershipMap.has(partnerName)) {
+          partnershipMap.set(partnerName, {
+            partnerId,
+            partnerName,
+            partnerships: 0,
+            totalRuns: 0,
+            highestPartnership: 0,
+            tournaments: new Set()
+          });
+        }
+        
+        const partnerData = partnershipMap.get(partnerName);
+        partnerData.partnerships++;
+        partnerData.totalRuns += partnership.runs;
+        partnerData.highestPartnership = Math.max(partnerData.highestPartnership, partnership.runs);
+        partnerData.tournaments.add(partnership.tournamentName);
+      });
+
+      const partnershipChemistry = Array.from(partnershipMap.values())
+        .map(partner => ({
+          ...partner,
+          averagePartnership: partner.totalRuns / partner.partnerships,
+          tournaments: Array.from(partner.tournaments)
+        }))
+        .sort((a, b) => b.totalRuns - a.totalRuns);
+
+      setPartnershipData({
+        allPartnerships: allPartnerships.sort((a, b) => b.runs - a.runs),
+        partnershipChemistry,
+        totalPartnerships: allPartnerships.length,
+        currentPlayerName
+      });
+    } catch (error) {
+      console.error('Error fetching partnership data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-32">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  if (!partnershipData) {
+    return (
+      <div className="text-center text-muted-foreground py-8">
+        No partnership data available
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Partnership Overview */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <Card>
+          <CardContent className="p-4">
+            <div className="text-2xl font-bold">{partnershipData.totalPartnerships}</div>
+            <div className="text-sm text-muted-foreground">Total Partnerships</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <div className="text-2xl font-bold">{partnershipData.partnershipChemistry.length}</div>
+            <div className="text-sm text-muted-foreground">Different Partners</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <div className="text-2xl font-bold">
+              {partnershipData.allPartnerships.length > 0 ? partnershipData.allPartnerships[0].runs : 0}
+            </div>
+            <div className="text-sm text-muted-foreground">Highest Partnership</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <div className="text-2xl font-bold">
+              {partnershipData.totalPartnerships > 0 ? 
+                (partnershipData.allPartnerships.reduce((sum: number, p: any) => sum + p.runs, 0) / partnershipData.totalPartnerships).toFixed(1) : 0}
+            </div>
+            <div className="text-sm text-muted-foreground">Average Partnership</div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Partnership Chemistry */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center space-x-2">
+            <Users className="h-5 w-5" />
+            <span>Partnership Chemistry</span>
+          </CardTitle>
+          <CardDescription>
+            Players you've batted with most successfully
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {partnershipData.partnershipChemistry.slice(0, 8).map((partner: any, index: number) => (
+              <div key={partner.partnerId} className="flex items-center space-x-4 p-4 border rounded-lg">
+                <div className="flex-shrink-0">
+                  <div className="w-8 h-8 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-sm font-bold">
+                    {index + 1}
+                  </div>
+                </div>
+                <div className="flex-1">
+                  <h3 className="font-semibold">{partner.partnerName}</h3>
+                  <div className="flex items-center space-x-4 mt-1 text-sm text-muted-foreground">
+                    <span>{partner.partnerships} partnerships</span>
+                    <span>Avg: {partner.averagePartnership.toFixed(1)}</span>
+                    <span>Best: {partner.highestPartnership}</span>
+                  </div>
+                  <div className="flex flex-wrap gap-1 mt-2">
+                    {partner.tournaments.map((tournament: string) => (
+                      <Badge key={tournament} variant="outline" className="text-xs">
+                        {tournament}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="text-2xl font-bold text-primary">{partner.totalRuns}</div>
+                  <div className="text-sm text-muted-foreground">total runs</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Top Partnerships */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center space-x-2">
+            <Trophy className="h-5 w-5" />
+            <span>Best Partnerships</span>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-3">
+            {partnershipData.allPartnerships.slice(0, 10).map((partnership: any, index: number) => {
+              const currentPlayerName = partnershipData.currentPlayerName;
+              const partnerName = partnership.player1Name === currentPlayerName ? partnership.player2Name : partnership.player1Name;
+              
+              return (
+                <div key={index} className="flex items-center justify-between p-3 border rounded-lg">
+                  <div className="flex-1">
+                    <div className="flex items-center space-x-2">
+                      <span className="font-medium">vs {partnerName}</span>
+                      <Badge variant="outline">{partnership.tournamentName}</Badge>
+                      <Badge variant="secondary">{partnership.phase}</Badge>
+                    </div>
+                    <div className="text-sm text-muted-foreground mt-1">
+                      Match {partnership.matchNumber} • {partnership.teamName}
+                      {partnership.venue && ` • ${partnership.venue}`}
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-lg font-bold">{partnership.runs}</div>
+                    <div className="text-xs text-muted-foreground">
+                      SR: {partnership.strikeRate.toFixed(1)}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+// Batting Position Analysis Component
+function BattingPositionAnalysisTab({ playerId }: { playerId: number }) {
+  const [positionData, setPositionData] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchPositionData();
+  }, [playerId]);
+
+  const fetchPositionData = async () => {
+    try {
+      setLoading(true);
+      // Get all tournaments for this player
+      const tournamentsResponse = await fetch(`/api/player-career?playerId=${playerId}`);
+      const playerData = await tournamentsResponse.json();
+      
+      const allPositionStats: any[] = [];
+      
+      // Get the current player's name
+      const currentPlayerName = playerData.player.name;
+      
+      // Fetch position data for each tournament
+      for (const tournament of playerData.teamTimeline) {
+        try {
+          const response = await fetch(`/api/batting-position-analysis?tournamentId=${tournament.tournamentId}`);
+          if (response.ok) {
+            const data = await response.json();
+            // Filter position stats for the current player by name
+            const playerPositionStats = data.playerPositionStats.filter((p: any) => 
+              p.playerName === currentPlayerName
+            );
+            allPositionStats.push(...playerPositionStats.map((p: any) => ({
+              ...p,
+              tournamentName: tournament.tournamentName
+            })));
+          }
+        } catch (error) {
+          console.error(`Error fetching position data for ${tournament.tournamentName}:`, error);
+        }
+      }
+
+      // Aggregate position stats
+      const positionMap = new Map();
+      allPositionStats.forEach(stat => {
+        if (!positionMap.has(stat.position)) {
+          positionMap.set(stat.position, {
+            position: stat.position,
+            totalMatches: 0,
+            totalRuns: 0,
+            totalBalls: 0,
+            totalFours: 0,
+            totalSixes: 0,
+            highestScore: 0,
+            tournaments: new Set(),
+            matchScores: []
+          });
+        }
+        
+        const posData = positionMap.get(stat.position);
+        posData.totalMatches += stat.matches;
+        posData.totalRuns += stat.totalRuns;
+        posData.totalBalls += stat.totalBalls;
+        posData.totalFours += stat.totalFours;
+        posData.totalSixes += stat.totalSixes;
+        posData.highestScore = Math.max(posData.highestScore, stat.highestScore);
+        posData.tournaments.add(stat.tournamentName);
+        posData.matchScores.push(...stat.matchScores || []);
+      });
+
+      const aggregatedPositions = Array.from(positionMap.values())
+        .map(pos => ({
+          ...pos,
+          average: pos.totalMatches > 0 ? pos.totalRuns / pos.totalMatches : 0,
+          strikeRate: pos.totalBalls > 0 ? (pos.totalRuns / pos.totalBalls) * 100 : 0,
+          boundaryPercentage: pos.totalBalls > 0 ? ((pos.totalFours + pos.totalSixes) / pos.totalBalls) * 100 : 0,
+          tournaments: Array.from(pos.tournaments)
+        }))
+        .sort((a, b) => b.totalRuns - a.totalRuns);
+
+      // Find best position
+      const bestPosition = aggregatedPositions.reduce((best, current) => {
+        const bestScore = (best.average * 0.4) + (best.strikeRate * 0.3) + (best.totalMatches * 0.3);
+        const currentScore = (current.average * 0.4) + (current.strikeRate * 0.3) + (current.totalMatches * 0.3);
+        return currentScore > bestScore ? current : best;
+      }, aggregatedPositions[0]);
+
+      setPositionData({
+        positions: aggregatedPositions,
+        bestPosition,
+        totalPositions: aggregatedPositions.length
+      });
+    } catch (error) {
+      console.error('Error fetching position data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-32">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  if (!positionData) {
+    return (
+      <div className="text-center text-muted-foreground py-8">
+        No batting position data available
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Position Overview */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <Card>
+          <CardContent className="p-4">
+            <div className="text-2xl font-bold">{positionData.totalPositions}</div>
+            <div className="text-sm text-muted-foreground">Positions Played</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <div className="text-2xl font-bold">{positionData.bestPosition?.position || 'N/A'}</div>
+            <div className="text-sm text-muted-foreground">Best Position</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <div className="text-2xl font-bold">
+              {positionData.bestPosition?.average.toFixed(1) || '0.0'}
+            </div>
+            <div className="text-sm text-muted-foreground">Best Average</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <div className="text-2xl font-bold">
+              {positionData.positions.reduce((sum: number, p: any) => sum + p.totalMatches, 0)}
+            </div>
+            <div className="text-sm text-muted-foreground">Total Matches</div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Best Position Recommendation */}
+      {positionData.bestPosition && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center space-x-2">
+              <Target className="h-5 w-5 text-green-500" />
+              <span>Recommended Batting Position</span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="p-4 bg-green-50 rounded-lg border border-green-200">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-lg font-semibold text-green-900">
+                  Position #{positionData.bestPosition.position}
+                </h3>
+                <Badge variant="default" className="bg-green-600">Best Performance</Badge>
+              </div>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                <div>
+                  <div className="font-medium text-green-800">{positionData.bestPosition.totalMatches}</div>
+                  <div className="text-green-600">Matches</div>
+                </div>
+                <div>
+                  <div className="font-medium text-green-800">{positionData.bestPosition.average.toFixed(1)}</div>
+                  <div className="text-green-600">Average</div>
+                </div>
+                <div>
+                  <div className="font-medium text-green-800">{positionData.bestPosition.strikeRate.toFixed(1)}</div>
+                  <div className="text-green-600">Strike Rate</div>
+                </div>
+                <div>
+                  <div className="font-medium text-green-800">{positionData.bestPosition.highestScore}</div>
+                  <div className="text-green-600">Highest Score</div>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Position Performance */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center space-x-2">
+            <BarChart3 className="h-5 w-5" />
+            <span>Performance by Position</span>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {positionData.positions.map((position: any) => (
+              <div key={position.position} className="p-4 border rounded-lg">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="font-semibold">Position #{position.position}</h3>
+                  <div className="flex space-x-2">
+                    {position.position === positionData.bestPosition?.position && (
+                      <Badge variant="default" className="bg-green-600">Best</Badge>
+                    )}
+                    <Badge variant="outline">{position.totalMatches} matches</Badge>
+                  </div>
+                </div>
+                
+                <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-3">
+                  <div className="text-center">
+                    <div className="text-lg font-bold">{position.totalRuns}</div>
+                    <div className="text-xs text-muted-foreground">Runs</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-lg font-bold">{position.average.toFixed(1)}</div>
+                    <div className="text-xs text-muted-foreground">Average</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-lg font-bold">{position.strikeRate.toFixed(1)}</div>
+                    <div className="text-xs text-muted-foreground">Strike Rate</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-lg font-bold">{position.highestScore}</div>
+                    <div className="text-xs text-muted-foreground">Highest</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-lg font-bold">{position.boundaryPercentage.toFixed(1)}%</div>
+                    <div className="text-xs text-muted-foreground">Boundaries</div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-1">
+                  {position.tournaments.map((tournament: string) => (
+                    <Badge key={tournament} variant="outline" className="text-xs">
+                      {tournament}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

@@ -46,7 +46,7 @@ import {
 } from "@/components/ui/chart";
 import InningsSummary from "./innings-summary";
 import ManhattanChart from "./manhattan-chart";
-import PartnershipAnalysis from "./partnership-analysis";
+
 import WinProbability from "./win-probability";
 import PhaseAnalysis from "./phase-analysis";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -1197,7 +1197,16 @@ function ScoreboardContent({
             <WormGraph />
           </TabsContent>
           <TabsContent value="partnerships" className="p-2 sm:p-3">
-            <PartnershipAnalysis match={match} />
+            <div className="text-center py-8">
+              <PartnershipsIcon className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+              <h3 className="text-lg font-semibold mb-2">Partnership Analysis</h3>
+              <p className="text-muted-foreground mb-4">
+                Detailed partnership analysis is now available in individual player career dashboards.
+              </p>
+              <p className="text-sm text-muted-foreground">
+                Click on any player name to view their partnership history and chemistry with other players.
+              </p>
+            </div>
           </TabsContent>
           <TabsContent value="manhattan" className="p-2 sm:p-3">
             <ManhattanChart innings={currentInnings} />
