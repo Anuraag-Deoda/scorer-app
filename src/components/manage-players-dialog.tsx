@@ -15,6 +15,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Separator } from "./ui/separator";
+import { PlayerCareerHistory } from "./player-career-history";
+import { History } from "lucide-react";
 
 const MAX_PLAYERS = 11;
 
@@ -128,6 +130,7 @@ export default function ManagePlayersDialog({
   setMatch,
 }: ManagePlayersDialogProps) {
   const [localTeams, setLocalTeams] = useState<[Team, Team]>(() => JSON.parse(JSON.stringify(match.teams)));
+  const [showCareerHistory, setShowCareerHistory] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -273,22 +276,45 @@ export default function ManagePlayersDialog({
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Manage Players</DialogTitle>
+          <DialogTitle className="flex items-center justify-between">
+            <span>Manage Players</span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowCareerHistory(!showCareerHistory)}
+              className="flex items-center space-x-2"
+            >
+              <History className="h-4 w-4" />
+              <span>Career History</span>
+            </Button>
+          </DialogTitle>
         </DialogHeader>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-4">
-          <TeamEditor 
-            team={localTeams[0]} 
-            onPlayerNameChange={handleNameChangeForTeam(0)}
-            onSubstitute={handleSubstituteForTeam(0)}
-            onImpactPlayer={handleImpactPlayerForTeam(0)}
-          />
-          <TeamEditor 
-            team={localTeams[1]}
-            onPlayerNameChange={handleNameChangeForTeam(1)}
-            onSubstitute={handleSubstituteForTeam(1)}
-            onImpactPlayer={handleImpactPlayerForTeam(1)}
-          />
-        </div>
+        {showCareerHistory ? (
+          <div className="py-4">
+            <PlayerCareerHistory 
+              players={localTeams.flatMap(team => team.players)}
+              onPlayerUpdate={() => {
+                // Refresh player data if needed
+                toast({ title: "Player updated", description: "Career history has been updated." });
+              }}
+            />
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-4">
+            <TeamEditor 
+              team={localTeams[0]} 
+              onPlayerNameChange={handleNameChangeForTeam(0)}
+              onSubstitute={handleSubstituteForTeam(0)}
+              onImpactPlayer={handleImpactPlayerForTeam(0)}
+            />
+            <TeamEditor 
+              team={localTeams[1]}
+              onPlayerNameChange={handleNameChangeForTeam(1)}
+              onSubstitute={handleSubstituteForTeam(1)}
+              onImpactPlayer={handleImpactPlayerForTeam(1)}
+            />
+          </div>
+        )}
         <DialogFooter>
           <DialogClose asChild>
             <Button variant="outline">Cancel</Button>

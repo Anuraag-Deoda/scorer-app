@@ -312,9 +312,10 @@ export default function Home() {
       </header>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-2 max-w-md mx-auto mb-6">
+        <TabsList className="grid w-full grid-cols-3 max-w-lg mx-auto mb-6">
           <TabsTrigger value="matches">Normal Matches</TabsTrigger>
           <TabsTrigger value="tournaments">Tournaments</TabsTrigger>
+          <TabsTrigger value="players">Players</TabsTrigger>
         </TabsList>
 
         <TabsContent value="matches" className="space-y-4">
@@ -349,6 +350,55 @@ export default function Home() {
             isLoading={isLoadingTournaments}
             onRefresh={fetchTournaments}
           />
+        </TabsContent>
+
+        <TabsContent value="players" className="space-y-4">
+          <div className="max-w-4xl mx-auto">
+            <Card>
+              <CardContent className="p-6">
+                <div className="text-center space-y-4">
+                  <h2 className="text-2xl font-bold">Player Management</h2>
+                  <p className="text-muted-foreground">
+                    Access comprehensive player profiles, career analytics, and performance tracking
+                  </p>
+                  <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                    <Button 
+                      onClick={() => window.open('/players', '_blank')}
+                      className="flex items-center space-x-2"
+                    >
+                      <span>View All Players</span>
+                    </Button>
+                    <Button 
+                      variant="outline"
+                      onClick={() => setIsRatingsOpen(true)}
+                      className="flex items-center space-x-2"
+                    >
+                      <span>Manage Player Ratings</span>
+                    </Button>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
+                    <div className="text-center p-4 border rounded-lg">
+                      <div className="text-2xl font-bold text-green-600">{players.length}</div>
+                      <div className="text-sm text-muted-foreground">Total Players</div>
+                    </div>
+                    <div className="text-center p-4 border rounded-lg">
+                      <div className="text-2xl font-bold text-blue-600">
+                        {players.filter(p => p.rating && p.rating > 80).length}
+                      </div>
+                      <div className="text-sm text-muted-foreground">High Rated (80+)</div>
+                    </div>
+                    <div className="text-center p-4 border rounded-lg">
+                      <div className="text-2xl font-bold text-purple-600">
+                        {Math.round(players.reduce((sum, p) => sum + (p.rating || 0), 0) / players.length) || 0}
+                      </div>
+                      <div className="text-sm text-muted-foreground">Average Rating</div>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         </TabsContent>
 
         <TabsContent value="create-tournament" className="space-y-4">

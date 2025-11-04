@@ -149,6 +149,27 @@ export function updatePlayerHistoriesFromMatch(match: any, tournamentId?: string
   });
 
   saveAllPlayerHistories(histories);
+
+  // Also update database career tracking if available
+  if (typeof window !== 'undefined' && tournamentId) {
+    updateDatabaseCareerTracking(match, tournamentId).catch(console.error);
+  }
+}
+
+// Helper function to update database career tracking
+async function updateDatabaseCareerTracking(match: any, tournamentId: string) {
+  try {
+    await fetch('/api/update-player-stats', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        matchData: match,
+        tournamentId,
+      }),
+    });
+  } catch (error) {
+    console.error('Error updating database career tracking:', error);
+  }
 }
 
 export function getPlayerHistory(playerId: number): PlayerHistory | null {

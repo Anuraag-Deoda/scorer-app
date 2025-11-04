@@ -11,12 +11,22 @@ model Player {
   id        Int       @id @default(autoincrement())
   name      String
   rating    Int?
+  role      String?   // 'batsman' | 'bowler' | 'all-rounder' | 'wicket-keeper'
+  bowlingStyle String? // 'fast' | 'medium' | 'leg-spin' | 'off-spin' | etc.
+  battingStyle String? // 'right-handed' | 'left-handed'
+  dateOfBirth DateTime?
+  nationality String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt @default(now())
   teamPlayers TeamPlayer[]
   playerStats PlayerStats[]
   ballsBatted Ball[] @relation("Batsman")
   ballsBowled Ball[] @relation("Bowler")
   ballsFielded Ball[] @relation("Fielder")
   tournamentTeamPlayers TournamentTeamPlayer[]
+  careerHistory PlayerCareerHistory[]
+  achievements PlayerAchievement[]
+  transfers PlayerTransfer[]
 }
 
 model Team {
@@ -24,6 +34,7 @@ model Team {
   name      String
   logo      String?   // SVG or PNG logo data as base64 string
   homeGround String?
+  foundedDate DateTime?
   teamPlayers TeamPlayer[]
   matchesAsTeam1 Match[] @relation("Team1")
   matchesAsTeam2 Match[] @relation("Team2")
@@ -33,6 +44,9 @@ model Team {
   tournamentTeams TournamentTeam[]
   tournamentMatchesAsTeam1 TournamentMatch[] @relation("TournamentTeam1")
   tournamentMatchesAsTeam2 TournamentMatch[] @relation("TournamentTeam2")
+  careerHistory PlayerCareerHistory[]
+  transfersFrom PlayerTransfer[] @relation("TransferFrom")
+  transfersTo   PlayerTransfer[] @relation("TransferTo")
 }
 
 model Tournament {
@@ -54,6 +68,10 @@ model Tournament {
   playerOfSeriesName String?
   teams       TournamentTeam[]
   matches     TournamentMatch[]
+  playerStats PlayerStats[]
+  careerHistory PlayerCareerHistory[]
+  achievements PlayerAchievement[]
+  transfers   PlayerTransfer[]
 }
 
 model TournamentTeam {
@@ -105,6 +123,7 @@ model TournamentMatch {
   scheduledDate DateTime?
   completedDate DateTime?
   matchData     Json?     // Full match data as JSON for statistics
+  playerStats   PlayerStats[]
 }
 
 model Match {
@@ -168,12 +187,16 @@ model Ball {
 
 model PlayerStats {
   id        Int     @id @default(autoincrement())
-  match     Match   @relation(fields: [matchId], references: [id])
-  matchId   Int
+  match     Match?  @relation(fields: [matchId], references: [id])
+  matchId   Int?
+  tournamentMatch TournamentMatch? @relation(fields: [tournamentMatchId], references: [id])
+  tournamentMatchId String?
   player    Player  @relation(fields: [playerId], references: [id])
   playerId  Int
   team      Team    @relation(fields: [teamId], references: [id])
   teamId    Int
+  tournament Tournament? @relation(fields: [tournamentId], references: [id])
+  tournamentId String?
   runs      Int
   ballsFaced Int
   fours     Int
@@ -184,6 +207,216 @@ model PlayerStats {
   runsConceded Int
   economyRate Float
   strikeRate Float
+  battingAverage Float?
+  bowlingAverage Float?
   isSubstitute Boolean
   isImpactPlayer Boolean
+  isManOfMatch Boolean @default(false)
+  matchDate DateTime @default(now())
+  venue     String?
+  matchType String? // 'T20' | '10-over' | '5-over' | etc.
 }
+
+// Player Career History Models
+model PlayerCareerHistory {
+  id           Int       @id @default(autoincrement())
+  playerId     Int
+  player       Player    @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  tournamentId String
+  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  teamId       Int
+  team         Team      @relation(fields: [teamId], references: [id])
+  
+  // Career statistics for this tournament
+  matchesPlayed Int      @default(0)
+  runs         Int       @default(0)
+  ballsFaced   Int       @default(0)
+  fours        Int       @default(0)
+  sixes        Int       @default(0)
+  wickets      Int       @default(0)
+  ballsBowled  Int       @default(0)
+  runsConceded Int       @default(0)
+  maidens      Int       @default(0)
+  catches      Int       @default(0)
+  stumpings    Int       @default(0)
+  runOuts      Int       @default(0)
+  
+  // Calculated averages
+  battingAverage Float?
+  bowlingAverage Float?
+  strikeRate    Float?
+  economyRate   Float?
+  
+  // Tournament context
+  role         String?   // Role in this specific tournament
+  captaincy    Boolean   @default(false)
+  manOfMatchAwards Int   @default(0)
+  
+  // Timeline
+  joinedDate   DateTime  @default(now())
+  leftDate     DateTime?
+  
+  @@unique([playerId, tournamentId, teamId])
+}
+
+model PlayerAchievement {
+  id           Int       @id @default(autoincrement())
+  playerId     Int
+  player       Player    @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  tournamentId String?
+  tournament   Tournament? @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  
+  // Achievement details
+  type         String    // 'century' | 'half-century' | 'five-wickets' | 'hat-trick' | 'player-of-series' | 'orange-cap' | 'purple-cap'
+  title        String    // Human readable title
+  description  String?   // Additional details
+  value        Int?      // Numeric value (runs, wickets, etc.)
+  matchId      Int?      // Specific match if applicable
+  
+  // Context
+  venue        String?
+  opponent     String?   // Opponent team name
+  date         DateTime  @default(now())
+  
+  // Milestone tracking
+  isMilestone  Boolean   @default(false) // Career milestones vs tournament achievements
+  category     String?   // 'batting' | 'bowling' | 'fielding' | 'leadership'
+}
+
+model PlayerTransfer {
+  id           Int       @id @default(autoincrement())
+  playerId     Int
+  player       Player    @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  
+  // Transfer details
+  fromTeamId   Int?
+  fromTeam     Team?     @relation("TransferFrom", fields: [fromTeamId], references: [id])
+  toTeamId     Int
+  toTeam       Team      @relation("TransferTo", fields: [toTeamId], references: [id])
+  
+  // Tournament context
+  tournamentId String?
+  tournament   Tournament? @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  
+  // Transfer metadata
+  transferType String    // 'auction' | 'trade' | 'release' | 'retention' | 'draft'
+  transferDate DateTime  @default(now())
+  auctionPrice Int?      // Price in auction if applicable
+  reason       String?   // Reason for transfer
+  
+  // Status
+  isActive     Boolean   @default(true)
+}
+
+// Partnership Tracking Models
+model Partnership {
+  id           Int       @id @default(autoincrement())
+  player1Id    Int
+  player1      Player    @relation("Player1Partnership", fields: [player1Id], references: [id], onDelete: Cascade)
+  player2Id    Int
+  player2      Player    @relation("Player2Partnership", fields: [player2Id], references: [id], onDelete: Cascade)
+  
+  // Partnership metadata
+  totalRuns    Int       @default(0)
+  totalBalls   Int       @default(0)
+  partnerships Int       @default(0) // Number of times they've batted together
+  highestPartnership Int @default(0)
+  
+  // Performance metrics
+  averagePartnership Float @default(0)
+  strikeRate    Float     @default(0)
+  successRate   Float     @default(0) // Percentage of successful partnerships (>30 runs)
+  
+  // Context analysis
+  powerplayRuns Int      @default(0)
+  middleOversRuns Int    @default(0)
+  deathOversRuns Int     @default(0)
+  
+  // Timeline
+  firstPartnership DateTime?
+  lastPartnership  DateTime?
+  
+  // Individual partnership records
+  partnershipRecords PartnershipRecord[]
+  
+  @@unique([player1Id, player2Id])
+}
+
+model PartnershipRecord {
+  id           Int       @id @default(autoincrement())
+  partnershipId Int
+  partnership  Partnership @relation(fields: [partnershipId], references: [id], onDelete: Cascade)
+  
+  // Match context
+  matchId      Int?
+  tournamentMatchId String?
+  tournamentId String?
+  tournament   Tournament? @relation(fields: [tournamentId], references: [id])
+  teamId       Int?
+  team         Team?     @relation(fields: [teamId], references: [id])
+  
+  // Partnership details
+  runs         Int
+  balls        Int
+  player1Runs  Int
+  player2Runs  Int
+  player1Balls Int
+  player2Balls Int
+  
+  // Batting positions
+  player1Position Int
+  player2Position Int
+  
+  // Match phase
+  phase        String    // 'powerplay' | 'middle' | 'death'
+  wicketNumber Int       // Which wicket partnership (1st, 2nd, etc.)
+  
+  // Context
+  matchSituation String? // 'chasing' | 'setting' | 'pressure' | 'comfortable'
+  venue        String?
+  matchDate    DateTime  @default(now())
+  
+  // Outcome
+  howEnded     String?   // 'wicket' | 'innings-end' | 'retirement'
+  isWinning    Boolean   @default(false) // Did this partnership contribute to a win
+}
+
+// Batting Position Analysis
+model BattingPositionStats {
+  id           Int       @id @default(autoincrement())
+  playerId     Int
+  player       Player    @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  
+  // Position details
+  position     Int       // 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
+  
+  // Aggregate stats
+  matches      Int       @default(0)
+  runs         Int       @default(0)
+  ballsFaced   Int       @default(0)
+  notOuts      Int       @default(0)
+  fours        Int       @default(0)
+  sixes        Int       @default(0)
+  
+  // Performance metrics
+  average      Float     @default(0)
+  strikeRate   Float     @default(0)
+  highestScore Int       @default(0)
+  
+  // Success metrics
+  fifties      Int       @default(0)
+  centuries    Int       @default(0)
+  ducks        Int       @default(0)
+  
+  // Context performance
+  powerplayRuns Int      @default(0)
+  middleOversRuns Int    @default(0)
+  deathOversRuns Int     @default(0)
+  
+  // Tournament context
+  tournamentId String?
+  tournament   Tournament? @relation(fields: [tournamentId], references: [id])
+  
+  @@unique([playerId, position, tournamentId])
+}
+

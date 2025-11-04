@@ -1,24 +1,30 @@
-import { NextResponse } from 'next/server';
-import { SimulationEngine } from '@/simulation/engine';
-import { RuleBasedStrategy } from '@/simulation/strategies/rule-based-strategy';
-import { TemplateStrategy } from '@/simulation/strategies/template-strategy';
-import { AiStrategy } from '@/simulation/strategies/ai-strategy';
-import { StatisticalStrategy } from '@/simulation/strategies/statistical-strategy';
-import { CacheStrategy } from '@/simulation/strategies/cache-strategy';
-import { SpecialPlayerStrategy } from '@/simulation/strategies/special-player-strategy';
-import { analyzeContext } from '@/simulation/context-analyzer';
-import type { Match } from '@/types';
+import { NextResponse } from "next/server";
+import { SimulationEngine } from "@/simulation/engine";
+import { RuleBasedStrategy } from "@/simulation/strategies/rule-based-strategy";
+import { TemplateStrategy } from "@/simulation/strategies/template-strategy";
+import { AiStrategy } from "@/simulation/strategies/ai-strategy";
+import { StatisticalStrategy } from "@/simulation/strategies/statistical-strategy";
+import { CacheStrategy } from "@/simulation/strategies/cache-strategy";
+import { SpecialPlayerStrategy } from "@/simulation/strategies/special-player-strategy";
+import { analyzeContext } from "@/simulation/context-analyzer";
+import type { Match } from "@/types";
 
 export async function POST(request: Request) {
   try {
     const { match, aiAggression } = await request.json();
     const { specialPlayerIds } = match;
-    console.log('Received specialPlayerIds in API route:', specialPlayerIds);
+    console.log("Received specialPlayerIds in API route:", specialPlayerIds);
 
     const currentInnings = match.innings[match.currentInnings - 1];
-    const onStrikeBatsman = currentInnings.battingTeam.players.find((p: any) => p.id === currentInnings.batsmanOnStrike);
-    const nonStrikeBatsman = currentInnings.battingTeam.players.find((p: any) => p.id === currentInnings.batsmanNonStrike);
-    const currentBowler = currentInnings.bowlingTeam.players.find((p: any) => p.id === currentInnings.currentBowler);
+    const onStrikeBatsman = currentInnings.battingTeam.players.find(
+      (p: any) => p.id === currentInnings.batsmanOnStrike
+    );
+    const nonStrikeBatsman = currentInnings.battingTeam.players.find(
+      (p: any) => p.id === currentInnings.batsmanNonStrike
+    );
+    const currentBowler = currentInnings.bowlingTeam.players.find(
+      (p: any) => p.id === currentInnings.currentBowler
+    );
 
     const simulationEngine = new SimulationEngine([
       new SpecialPlayerStrategy(),
@@ -35,7 +41,8 @@ export async function POST(request: Request) {
       date: new Date(),
       team1Id: match.teams[0].id,
       team2Id: match.teams[1].id,
-      tossWinnerId: match.teams.find((t: any) => t.name === match.toss.winner)?.id ?? 0,
+      tossWinnerId:
+        match.teams.find((t: any) => t.name === match.toss.winner)?.id ?? 0,
       innings: match.innings.map((inning: any) => ({
         id: 0,
         matchId: 0,
@@ -74,7 +81,10 @@ export async function POST(request: Request) {
 
     return NextResponse.json(result);
   } catch (error) {
-    console.error('Simulation API error:', error);
-    return NextResponse.json({ error: (error as Error).message }, { status: 500 });
+    console.error("Simulation API error:", error);
+    return NextResponse.json(
+      { error: (error as Error).message },
+      { status: 500 }
+    );
   }
 }
