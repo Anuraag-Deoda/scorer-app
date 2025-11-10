@@ -14,7 +14,15 @@
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "test": "vitest",
-    "test:ui": "vitest --ui"
+    "test:ui": "vitest --ui",
+    "repair-tournaments": "node scripts/repair-tournament-data.js",
+    "fix-team-players": "node scripts/fix-team-players.js",
+    "fix-tournament-teams": "node scripts/fix-tournament-teams.js",
+    "fix-missing-players": "node scripts/fix-missing-players.js",
+    "fix-teams-from-matches": "node scripts/fix-teams-from-matches.js",
+    "fix-teams-by-name": "node scripts/fix-teams-by-name.js",
+    "cleanup-duplicate-players": "node scripts/cleanup-duplicate-players.js",
+    "debug-tournaments": "node scripts/debug-tournaments.js"
   },
   "pnpm": {
     "overrides": {

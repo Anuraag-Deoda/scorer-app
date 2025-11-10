@@ -46,7 +46,7 @@ import {
 } from "@/components/ui/chart";
 import InningsSummary from "./innings-summary";
 import ManhattanChart from "./manhattan-chart";
-
+import PartnershipAnalysis from "./partnership-analysis";
 import WinProbability from "./win-probability";
 import PhaseAnalysis from "./phase-analysis";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -917,11 +917,11 @@ function ScoreboardContent({
     (match.status === "inprogress" || match.status === "superover");
 
   return (
-    <Card className="shadow-none border-0 w-full max-w-full">
+    <Card className="shadow-none border-0 w-full max-w-full bg-gradient-card border-gradient card-glow">
       {/* <div className="absolute top-2 right-2 z-10">
         <ThemeToggle />
       </div> */}
-      <CardContent className="p-0 bg-muted/40 rounded-lg w-full max-w-full overflow-hidden">
+      <CardContent className="p-0 bg-gradient-theme rounded-lg w-full max-w-full overflow-hidden">
         {isFreeHit && (
           <motion.div 
             className="relative bg-gradient-to-r from-orange-600 via-red-600 to-red-700 text-white overflow-hidden"
@@ -1197,16 +1197,7 @@ function ScoreboardContent({
             <WormGraph />
           </TabsContent>
           <TabsContent value="partnerships" className="p-2 sm:p-3">
-            <div className="text-center py-8">
-              <PartnershipsIcon className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-              <h3 className="text-lg font-semibold mb-2">Partnership Analysis</h3>
-              <p className="text-muted-foreground mb-4">
-                Detailed partnership analysis is now available in individual player career dashboards.
-              </p>
-              <p className="text-sm text-muted-foreground">
-                Click on any player name to view their partnership history and chemistry with other players.
-              </p>
-            </div>
+            <PartnershipAnalysis match={match} />
           </TabsContent>
           <TabsContent value="manhattan" className="p-2 sm:p-3">
             <ManhattanChart innings={currentInnings} />

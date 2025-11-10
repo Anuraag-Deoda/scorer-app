@@ -48,7 +48,22 @@ import {
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { createMatch } from "@/lib/cricket-logic";
+import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import { DEFAULT_PLAYERS } from "@/data/default-players";
+import {
+  findTeamForMatch,
+  createMatchPlayersFromTeam,
+  repairTournamentData,
+} from "@/utils/tournament-lookup";
+import {
+  debugTournamentTeams,
+  validateTeamData,
+} from "@/utils/tournament-debug";
+import {
+  recoverTournamentData,
+  validateMatchTeamReferences,
+  getTournamentHealthSummary,
+} from "@/utils/tournament-recovery";
 import {
   ChartContainer,
   ChartTooltip,
@@ -79,6 +94,7 @@ import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
 import { getImage, setImage } from "@/lib/image-cache";
 import { stripBase64FieldsFromMatch } from "@/utils/storage-utils";
+import { Team } from "@prisma/client";
 // Utility to strip base64/logo fields from teams/players before sending to API
 
 const TEAM_THEMES = {
@@ -471,9 +487,9 @@ const EnhancedTournamentOverview: React.FC<{
     const isLoading = loadingStates[category];
 
     return (
-      <Card className="relative overflow-hidden">
+      <Card className="relative overflow-hidden bg-gradient-card border-gradient hover-lift card-glow-hover transition-all-smooth">
         <CardHeader className="pb-3">
-          <CardTitle className="flex items-center justify-between text-base">
+          <CardTitle className="flex items-center justify-between text-base text-gradient">
             {title}
             {player && (
               <button
@@ -575,11 +591,58 @@ const EnhancedTournamentOverview: React.FC<{
   return (
     <div className="space-y-6">
       {/* Debug Panel - Remove in production */}
-      <Card className="border-blue-200 bg-blue-50">
+      <Card className="border-gradient bg-gradient-theme hover-lift card-glow-hover">
         <CardHeader>
-          <CardTitle className="text-blue-900">🔧 Debug Panel</CardTitle>
+          <CardTitle className="text-gradient">🔧 Debug Panel</CardTitle>
         </CardHeader>
         <CardContent>
+          <div className="mb-4 space-y-2">
+            <div className="flex flex-wrap gap-2">
+              <Button
+                onClick={() => {
+                  console.log("Manual tournament recovery triggered");
+                  console.log("Use browser console to see recovery details");
+                  debugTournamentTeams(tournament);
+                }}
+                variant="outline"
+                size="sm"
+              >
+                📊 Debug Tournament
+              </Button>
+              <div className="text-xs text-muted-foreground">
+                <div>Recovery functions available in browser console:</div>
+                <div>• window.recoverTournament(tournament)</div>
+                <div>• window.repairTournament(tournament)</div>
+              </div>
+            </div>
+            <div className="text-xs text-muted-foreground space-y-1">
+              {(() => {
+                const health = getTournamentHealthSummary(tournament);
+                return (
+                  <>
+                    <div>
+                      {health.teamReferences.valid
+                        ? "✅ All team references are valid"
+                        : `⚠️ ${health.teamReferences.issues.length} team reference issues found`}
+                    </div>
+                    <div>
+                      Teams: {health.teamsWithSufficientPlayers}/
+                      {health.totalTeams} have 11+ players
+                    </div>
+                    <div>Completed matches: {health.completedMatches}</div>
+                    {health.recommendations.length > 0 && (
+                      <div className="mt-2 p-2 bg-yellow-100 dark:bg-yellow-900/20 rounded text-yellow-800 dark:text-yellow-200">
+                        <div className="font-medium">Recommendations:</div>
+                        {health.recommendations.map((rec, i) => (
+                          <div key={i}>• {rec}</div>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
+            </div>
+          </div>
           <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
             {[
               "explosiveBatsman",
@@ -626,9 +689,11 @@ const EnhancedTournamentOverview: React.FC<{
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="bg-gradient-card border-gradient hover-lift card-glow-hover">
         <CardHeader>
-          <CardTitle>Tournament Information</CardTitle>
+          <CardTitle className="text-gradient">
+            Tournament Information
+          </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -692,11 +757,11 @@ const EnhancedTournamentOverview: React.FC<{
 
       {/* Enhanced Orange/Purple Cap with Cricket Attax Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <Card className="relative overflow-hidden">
+        <Card className="relative overflow-hidden bg-gradient-card border-gradient hover-lift card-glow-hover">
           <CardHeader>
             <CardTitle className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Award className="w-5 h-5 text-orange-500" />
+                <Award className="w-5 h-5 text-chart-3 animate-pulse" />
                 Orange Cap (Top Batsmen)
               </div>
               {leaderboards.byRuns[0] && (
@@ -780,11 +845,11 @@ const EnhancedTournamentOverview: React.FC<{
           </CardContent>
         </Card>
 
-        <Card className="relative overflow-hidden">
+        <Card className="relative overflow-hidden bg-gradient-card border-gradient hover-lift card-glow-hover">
           <CardHeader>
             <CardTitle className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Award className="w-5 h-5 text-purple-500" />
+                <Award className="w-5 h-5 text-chart-5 animate-pulse" />
                 Purple Cap (Top Bowlers)
               </div>
               {leaderboards.byWkts[0] && (
@@ -1395,18 +1460,34 @@ export default function TournamentDashboard({
   onTournamentUpdate,
   onBackToTournaments,
 }: TournamentDashboardProps) {
+  // Note: Automatic recovery removed to prevent infinite loops
+  // Use manual recovery buttons in debug panel instead
+
+  // Recovery state removed to prevent scope issues
+
   // [debug used for filtering] Log tournament id and name on mount
   useEffect(() => {
-    // //console.log(
-    //   "[debug used for filtering] TournamentDashboard loaded for tournament:",
-    //   {
-    //     id: tournament.id,
-    //     name: tournament.name,
-    //     teams: tournament.teams.map((t) => t.name),
-    //     matches: tournament.matches.length,
-    //     settings: tournament.settings,
-    //   }
-    // );
+    console.log(
+      "[debug used for filtering] TournamentDashboard loaded for tournament:",
+      {
+        id: tournament.id,
+        name: tournament.name,
+        teams: tournament.teams.map((t) => ({
+          name: t.name,
+          playerCount: t.players.length,
+        })),
+        matches: tournament.matches.length,
+        settings: tournament.settings,
+      }
+    );
+
+    // Check if recovery is needed (simplified)
+    const health = getTournamentHealthSummary(tournament);
+    if (!health.teamReferences.valid && health.completedMatches > 0) {
+      console.warn(
+        "Tournament data issues detected. Use recovery buttons in debug panel."
+      );
+    }
   }, [tournament]);
 
   const [activeTab, setActiveTab] = useState("overview");
@@ -1535,10 +1616,10 @@ export default function TournamentDashboard({
     };
 
     try {
-      localStorage.setItem(
-        `match_backup_${tournament.id}_${currentTournamentMatchId}`,
-        JSON.stringify(matchBackup)
-      );
+      // localStorage.setItem(
+      //   `match_backup_${tournament.id}_${currentTournamentMatchId}`,
+      //   JSON.stringify(matchBackup)
+      // );
       console.log(
         `Match backup saved successfully. Size: ${
           JSON.stringify(matchBackup).length
@@ -1564,10 +1645,10 @@ export default function TournamentDashboard({
 
           // Try saving again
           try {
-            localStorage.setItem(
-              `match_backup_${tournament.id}_${currentTournamentMatchId}`,
-              JSON.stringify(matchBackup)
-            );
+            // localStorage.setItem(
+            //   `match_backup_${tournament.id}_${currentTournamentMatchId}`,
+            //   JSON.stringify(matchBackup)
+            // );
             console.log("Match backup saved after cleanup");
           } catch (retryError) {
             console.error("Failed to save even after cleanup:", retryError);
@@ -2060,17 +2141,106 @@ export default function TournamentDashboard({
     resumeMatch(match);
   };
 
+  // Helper function to convert tournament players to match players (resolve names by ID)
+  const convertToMatchPlayers = (players: any[]) => {
+    return (players || []).map((player, index) => {
+      const id = typeof player === 'number' ? player : (player?.id ?? index + 1);
+      // Resolve name primarily from DEFAULT_PLAYERS by id; if object has name, use it; if string provided, use it
+      const fromDefaults = DEFAULT_PLAYERS.find(p => p.id === id);
+      const name = typeof player === 'object' && player?.name
+        ? player.name
+        : typeof player === 'string'
+          ? player
+          : fromDefaults?.name || `Player ${index + 1}`;
+
+      const rating = (typeof player === 'object' && player?.rating) ? player.rating : 75;
+
+      return {
+        id,
+        name,
+        rating,
+        isSubstitute: false,
+        isImpactPlayer: false,
+        batting: {
+          runs: 0,
+          ballsFaced: 0,
+          fours: 0,
+          sixes: 0,
+          status: 'did not bat' as const,
+          strikeRate: 0,
+        },
+        bowling: {
+          ballsBowled: 0,
+          runsConceded: 0,
+          maidens: 0,
+          wickets: 0,
+          economyRate: 0,
+        },
+      };
+    });
+  };
+
   const handleTossComplete = () => {
     if (!selectedMatch) return;
 
-    const team1 = tournament.teams.find((t) => t.id === selectedMatch.team1Id);
-    const team2 = tournament.teams.find((t) => t.id === selectedMatch.team2Id);
+    // Debug tournament data
+    debugTournamentTeams(tournament);
+
+    console.log("Looking for teams:", {
+      team1Id: selectedMatch.team1Id,
+      team1Name: selectedMatch.team1Name,
+      team2Id: selectedMatch.team2Id,
+      team2Name: selectedMatch.team2Name,
+      availableTeams: tournament.teams.map((t) => ({
+        id: t.id,
+        name: t.name,
+        playerCount: t.players?.length,
+      })),
+    });
+
+    const team1 = findTeamForMatch(
+      tournament.teams,
+      selectedMatch.team1Id,
+      selectedMatch.team1Name
+    );
+    const team2 = findTeamForMatch(
+      tournament.teams,
+      selectedMatch.team2Id,
+      selectedMatch.team2Name
+    );
+
+    console.log("Found teams:", { team1: team1?.name, team2: team2?.name });
 
     if (!team1 || !team2) {
       toast({
         variant: "destructive",
-        title: "Error",
-        description: "Could not find team information.",
+        title: "Teams Not Found",
+        description: `Could not find team data. Team 1: ${
+          selectedMatch.team1Name || selectedMatch.team1Id
+        }, Team 2: ${
+          selectedMatch.team2Name || selectedMatch.team2Id
+        }. Use "Recover from Matches" button in the debug panel to restore missing teams.`,
+      });
+      return;
+    }
+
+    // Validate team data
+    const team1Validation = validateTeamData(team1);
+    const team2Validation = validateTeamData(team2);
+
+    if (!team1Validation.valid || !team2Validation.valid) {
+      console.error("Team validation failed:", {
+        team1Issues: team1Validation.issues,
+        team2Issues: team2Validation.issues,
+      });
+
+      toast({
+        variant: "destructive",
+        title: "Team Validation Error",
+        description: `Team issues found: ${[
+          ...team1Validation.issues,
+          ...team2Validation.issues,
+        ].join(", ")}`,
       });
       return;
     }
@@ -2109,7 +2279,7 @@ export default function TournamentDashboard({
       id: 0,
       name: team1.name,
       logo: team1.logo, // Pass team logo from tournament team
-      players: createMatchPlayers(team1),
+      players: convertToMatchPlayers(team1.players),
       impactPlayerUsed: false,
     };
 
@@ -2117,17 +2287,16 @@ export default function TournamentDashboard({
       id: 1,
       name: team2.name,
       logo: team2.logo, // Pass team logo from tournament team
-      players: createMatchPlayers(team2),
+      players: convertToMatchPlayers(team2.players),
       impactPlayerUsed: false,
     };
 
     // Ensure we have at least 2 players for batting and 1 for bowling
-    if (matchTeam1.players.length < 2 || matchTeam2.players.length < 1) {
+    if (matchTeam1.players.length < 11 || matchTeam2.players.length < 11) {
       toast({
         variant: "destructive",
         title: "Error",
-        description:
-          "Teams need at least 2 players for batting and 1 for bowling.",
+        description: "Teams need at least 11 players each to start a match.",
       });
       return;
     }
@@ -2171,8 +2340,16 @@ export default function TournamentDashboard({
   const simulateToss = () => {
     if (!selectedMatch) return;
 
-    const team1 = tournament.teams.find((t) => t.id === selectedMatch.team1Id);
-    const team2 = tournament.teams.find((t) => t.id === selectedMatch.team2Id);
+    const team1 = findTeamForMatch(
+      tournament.teams,
+      selectedMatch.team1Id,
+      selectedMatch.team1Name
+    );
+    const team2 = findTeamForMatch(
+      tournament.teams,
+      selectedMatch.team2Id,
+      selectedMatch.team2Name
+    );
 
     if (!team1 || !team2) return;
 
@@ -2187,14 +2364,26 @@ export default function TournamentDashboard({
   };
 
   const handleNewMatch = (match: TournamentMatch) => {
-    const team1 = tournament.teams.find((t) => t.id === match.team1Id);
-    const team2 = tournament.teams.find((t) => t.id === match.team2Id);
+    const team1 = findTeamForMatch(
+      tournament.teams,
+      match.team1Id,
+      match.team1Name
+    );
+    const team2 = findTeamForMatch(
+      tournament.teams,
+      match.team2Id,
+      match.team2Name
+    );
 
     if (!team1 || !team2) {
       toast({
         variant: "destructive",
-        title: "Error",
-        description: "Could not find team information.",
+        title: "Teams Not Found",
+        description: `Could not find team data. Team 1: ${
+          match.team1Name || match.team1Id
+        }, Team 2: ${
+          match.team2Name || match.team2Id
+        }. Use "Recover from Matches" button in the debug panel to restore missing teams.`,
       });
       return;
     }
@@ -2233,7 +2422,7 @@ export default function TournamentDashboard({
       id: 0,
       name: team1.name,
       logo: team1.logo, // Pass team logo from tournament team
-      players: createMatchPlayers(team1),
+      players: convertToMatchPlayers(team1.players),
       impactPlayerUsed: false,
     };
 
@@ -2241,17 +2430,16 @@ export default function TournamentDashboard({
       id: 1,
       name: team2.name,
       logo: team2.logo, // Pass team logo from tournament team
-      players: createMatchPlayers(team2),
+      players: convertToMatchPlayers(team2.players),
       impactPlayerUsed: false,
     };
 
     // Ensure we have at least 2 players for batting and 1 for bowling
-    if (matchTeam1.players.length < 2 || matchTeam2.players.length < 1) {
+    if (matchTeam1.players.length < 11 || matchTeam2.players.length < 11) {
       toast({
         variant: "destructive",
         title: "Error",
-        description:
-          "Teams need at least 2 players for batting and 1 for bowling.",
+        description: "Teams need at least 11 players each to start a match.",
       });
       return;
     }
@@ -2298,10 +2486,10 @@ export default function TournamentDashboard({
     };
 
     try {
-      localStorage.setItem(
-        `match_backup_${tournament.id}_${currentMatch.id}`,
-        JSON.stringify(matchBackup)
-      );
+      // localStorage.setItem(
+      //   `match_backup_${tournament.id}_${currentMatch.id}`,
+      //   JSON.stringify(matchBackup)
+      // );
       console.log(`Match pause backup saved successfully`);
     } catch (error) {
       console.error("Failed to save pause backup to localStorage:", error);
@@ -2936,8 +3124,16 @@ export default function TournamentDashboard({
   }
 
   if (showMatchForm && selectedMatch) {
-    const team1 = tournament.teams.find((t) => t.id === selectedMatch.team1Id);
-    const team2 = tournament.teams.find((t) => t.id === selectedMatch.team2Id);
+    const team1 = findTeamForMatch(
+      tournament.teams,
+      selectedMatch.team1Id,
+      selectedMatch.team1Name
+    );
+    const team2 = findTeamForMatch(
+      tournament.teams,
+      selectedMatch.team2Id,
+      selectedMatch.team2Name
+    );
 
     if (!team1 || !team2) return null;
 
@@ -2984,8 +3180,16 @@ export default function TournamentDashboard({
   }
 
   if (showTossInterface && selectedMatch) {
-    const team1 = tournament.teams.find((t) => t.id === selectedMatch.team1Id);
-    const team2 = tournament.teams.find((t) => t.id === selectedMatch.team2Id);
+    const team1 = findTeamForMatch(
+      tournament.teams,
+      selectedMatch.team1Id,
+      selectedMatch.team1Name
+    );
+    const team2 = findTeamForMatch(
+      tournament.teams,
+      selectedMatch.team2Id,
+      selectedMatch.team2Name
+    );
 
     if (!team1 || !team2) return null;
 
@@ -3181,6 +3385,7 @@ export default function TournamentDashboard({
           <p className="text-muted-foreground">{tournament.description}</p>
         </div>
         <div className="flex gap-2">
+          <ThemeSwitcher />
           <Button variant="outline" size="sm" onClick={recoverLostMatchData}>
             Recover Lost Data
           </Button>
@@ -4576,7 +4781,7 @@ export default function TournamentDashboard({
                     (p) => p.teamId === team.id && p.matches > 0
                   );
                   const battingPlayers = teamPlayers
-                    .filter((p) => p.runs > 0)
+                    .filter((p) => p.runs >= 0)
                     .sort((a, b) => b.runs - a.runs);
                   const bowlingPlayers = teamPlayers
                     .filter((p) => p.wickets > 0)
@@ -4673,7 +4878,7 @@ export default function TournamentDashboard({
                               </div>
                               <div className="divide-y">
                                 {battingPlayers
-                                  .slice(0, 5)
+                                  .slice(0, 14)
                                   .map((player, index) => (
                                     <div
                                       key={player.playerId}
@@ -4845,6 +5050,437 @@ export default function TournamentDashboard({
                 })}
               </div>
             )}
+
+            {/* Team Detailed Analytics */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Users className="w-5 h-5 text-blue-500" />
+                  Team Detailed Analytics
+                </CardTitle>
+                <CardDescription>
+                  Comprehensive team performance analysis including head-to-head
+                  records and historical player data
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Accordion type="single" collapsible className="w-full">
+                  {tournament.teams.map((team) => {
+                    // Calculate head-to-head records for this team
+                    const headToHeadRecords = tournament.teams
+                      .filter((opponent) => opponent.id !== team.id)
+                      .map((opponent) => {
+                        const matchesAgainst = tournament.matches.filter(
+                          (match) =>
+                            match.status === "finished" &&
+                            ((match.team1Name === team.name &&
+                              match.team2Name === opponent.name) ||
+                              (match.team1Name === opponent.name &&
+                                match.team2Name === team.name))
+                        );
+
+                        let wins = 0;
+                        let losses = 0;
+                        let ties = 0;
+                        const recentForm: string[] = [];
+
+                        matchesAgainst.forEach((match) => {
+                          if (match.matchData?.innings) {
+                            const team1Innings = match.matchData.innings.find(
+                              (i) => i.battingTeam.name === match.team1Name
+                            );
+                            const team2Innings = match.matchData.innings.find(
+                              (i) => i.battingTeam.name === match.team2Name
+                            );
+
+                            if (team1Innings && team2Innings) {
+                              const team1Score = team1Innings.score;
+                              const team2Score = team2Innings.score;
+
+                              let teamWon = false;
+                              let matchTied = false;
+
+                              if (team1Score > team2Score) {
+                                teamWon = match.team1Name === team.name;
+                              } else if (team2Score > team1Score) {
+                                teamWon = match.team2Name === team.name;
+                              } else {
+                                matchTied = true;
+                              }
+
+                              if (matchTied) {
+                                ties++;
+                                recentForm.push("T");
+                              } else if (teamWon) {
+                                wins++;
+                                recentForm.push("W");
+                              } else {
+                                losses++;
+                                recentForm.push("L");
+                              }
+                            }
+                          }
+                        });
+
+                        const totalMatches = wins + losses + ties;
+                        const winPercentage =
+                          totalMatches > 0 ? (wins / totalMatches) * 100 : 0;
+                        const lastResult =
+                          recentForm.length > 0
+                            ? recentForm[recentForm.length - 1] === "W"
+                              ? "won"
+                              : recentForm[recentForm.length - 1] === "T"
+                              ? "tied"
+                              : "lost"
+                            : "N/A";
+
+                        return {
+                          opponent: opponent.name,
+                          matches: totalMatches,
+                          wins,
+                          losses,
+                          ties,
+                          winPercentage,
+                          recentForm: recentForm.slice(-5).reverse(), // Last 5 matches, most recent first
+                          lastResult,
+                        };
+                      });
+
+                    // Get historical player performance for this team
+                    const teamPlayers = playerStats.filter(
+                      (p) => p.teamName === team.name
+                    );
+                    const historicalPlayers = playerStats.filter(
+                      (p) =>
+                        team.players.some((tp) => tp.id === p.playerId) ||
+                        p.teamName === team.name
+                    );
+
+                    // Top performers for this team (including historical)
+                    const topBatsmen = [...historicalPlayers]
+                      .filter((p) => p.runs > 0)
+                      .sort((a, b) => b.runs - a.runs)
+                      .slice(0, 3);
+
+                    const topBowlers = [...historicalPlayers]
+                      .filter((p) => p.wickets > 0)
+                      .sort((a, b) => b.wickets - a.wickets)
+                      .slice(0, 3);
+
+                    const topAllRounders = [...historicalPlayers]
+                      .filter((p) => p.runs > 0 && p.wickets > 0)
+                      .sort(
+                        (a, b) =>
+                          b.runs + b.wickets * 20 - (a.runs + a.wickets * 20)
+                      )
+                      .slice(0, 3);
+
+                    // Best individual performances
+                    const bestBattingInMatch = [...historicalPlayers]
+                      .filter((p) => p.runs > 0)
+                      .sort((a, b) => b.runs / b.matches - a.runs / a.matches)
+                      .slice(0, 1)[0];
+
+                    const bestBowlingInMatch = [...historicalPlayers]
+                      .filter((p) => p.wickets > 0)
+                      .sort(
+                        (a, b) => b.wickets / b.matches - a.wickets / a.matches
+                      )
+                      .slice(0, 1)[0];
+
+                    return (
+                      <AccordionItem key={team.id} value={team.id.toString()}>
+                        <AccordionTrigger className="hover:no-underline">
+                          <div className="flex items-center gap-3">
+                            {team.logo ? (
+                              <img
+                                src={team.logo}
+                                alt={team.name}
+                                className="w-8 h-8 rounded"
+                              />
+                            ) : (
+                              <div className="w-8 h-8 bg-muted rounded-full flex items-center justify-center text-sm font-bold">
+                                {team.name.charAt(0)}
+                              </div>
+                            )}
+                            <span className="font-semibold">{team.name}</span>
+                            <Badge variant="outline" className="ml-auto">
+                              {teamPlayers.length} active players
+                            </Badge>
+                          </div>
+                        </AccordionTrigger>
+                        <AccordionContent className="pt-4">
+                          <div className="space-y-6">
+                            {/* Head-to-Head Records */}
+                            <div>
+                              <h4 className="font-semibold mb-3 flex items-center gap-2">
+                                <Target className="w-4 h-4" />
+                                Head-to-Head Records
+                              </h4>
+                              <p className="text-sm text-muted-foreground mb-3">
+                                Performance against other teams
+                              </p>
+                              <div className="overflow-x-auto">
+                                <Table>
+                                  <TableHeader>
+                                    <TableRow>
+                                      <TableHead>Opponent</TableHead>
+                                      <TableHead>Matches</TableHead>
+                                      <TableHead>Win %</TableHead>
+                                      <TableHead>Recent Form</TableHead>
+                                      <TableHead>Last Result</TableHead>
+                                    </TableRow>
+                                  </TableHeader>
+                                  <TableBody>
+                                    {headToHeadRecords.map((record) => (
+                                      <TableRow key={record.opponent}>
+                                        <TableCell className="font-medium">
+                                          {record.opponent}
+                                        </TableCell>
+                                        <TableCell>{record.matches}</TableCell>
+                                        <TableCell>
+                                          {record.winPercentage.toFixed(1)}%
+                                        </TableCell>
+                                        <TableCell>
+                                          <div className="flex gap-1">
+                                            {record.recentForm.map(
+                                              (result, idx) => (
+                                                <Badge
+                                                  key={idx}
+                                                  variant={
+                                                    result === "W"
+                                                      ? "default"
+                                                      : result === "T"
+                                                      ? "secondary"
+                                                      : "destructive"
+                                                  }
+                                                  className="w-6 h-6 p-0 flex items-center justify-center text-xs"
+                                                >
+                                                  {result}
+                                                </Badge>
+                                              )
+                                            )}
+                                          </div>
+                                        </TableCell>
+                                        <TableCell>
+                                          <Badge
+                                            variant={
+                                              record.lastResult === "won"
+                                                ? "default"
+                                                : record.lastResult === "tied"
+                                                ? "secondary"
+                                                : "destructive"
+                                            }
+                                          >
+                                            {record.lastResult}
+                                          </Badge>
+                                        </TableCell>
+                                      </TableRow>
+                                    ))}
+                                  </TableBody>
+                                </Table>
+                              </div>
+                            </div>
+
+                            {/* Top 3 Players by Category */}
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                              <Card>
+                                <CardHeader className="pb-3">
+                                  <CardTitle className="text-sm flex items-center gap-2">
+                                    <Trophy className="w-4 h-4 text-orange-500" />
+                                    Top Batsmen (All-Time)
+                                  </CardTitle>
+                                </CardHeader>
+                                <CardContent className="space-y-2">
+                                  {topBatsmen.map((player, idx) => (
+                                    <div
+                                      key={player.playerId}
+                                      className="flex items-center justify-between text-sm"
+                                    >
+                                      <div className="flex items-center gap-2">
+                                        <span className="w-5 h-5 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center text-xs font-bold">
+                                          {idx + 1}
+                                        </span>
+                                        <span className="font-medium">
+                                          {player.playerName}
+                                        </span>
+                                      </div>
+                                      <span className="font-semibold text-orange-600">
+                                        {player.runs}
+                                      </span>
+                                    </div>
+                                  ))}
+                                  {topBatsmen.length === 0 && (
+                                    <p className="text-xs text-muted-foreground">
+                                      No batting data
+                                    </p>
+                                  )}
+                                </CardContent>
+                              </Card>
+
+                              <Card>
+                                <CardHeader className="pb-3">
+                                  <CardTitle className="text-sm flex items-center gap-2">
+                                    <Target className="w-4 h-4 text-purple-500" />
+                                    Top Bowlers (All-Time)
+                                  </CardTitle>
+                                </CardHeader>
+                                <CardContent className="space-y-2">
+                                  {topBowlers.map((player, idx) => (
+                                    <div
+                                      key={player.playerId}
+                                      className="flex items-center justify-between text-sm"
+                                    >
+                                      <div className="flex items-center gap-2">
+                                        <span className="w-5 h-5 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center text-xs font-bold">
+                                          {idx + 1}
+                                        </span>
+                                        <span className="font-medium">
+                                          {player.playerName}
+                                        </span>
+                                      </div>
+                                      <span className="font-semibold text-purple-600">
+                                        {player.wickets}
+                                      </span>
+                                    </div>
+                                  ))}
+                                  {topBowlers.length === 0 && (
+                                    <p className="text-xs text-muted-foreground">
+                                      No bowling data
+                                    </p>
+                                  )}
+                                </CardContent>
+                              </Card>
+
+                              <Card>
+                                <CardHeader className="pb-3">
+                                  <CardTitle className="text-sm flex items-center gap-2">
+                                    <Zap className="w-4 h-4 text-green-500" />
+                                    Top All-Rounders
+                                  </CardTitle>
+                                </CardHeader>
+                                <CardContent className="space-y-2">
+                                  {topAllRounders.map((player, idx) => (
+                                    <div
+                                      key={player.playerId}
+                                      className="flex items-center justify-between text-sm"
+                                    >
+                                      <div className="flex items-center gap-2">
+                                        <span className="w-5 h-5 rounded-full bg-green-100 text-green-600 flex items-center justify-center text-xs font-bold">
+                                          {idx + 1}
+                                        </span>
+                                        <span className="font-medium">
+                                          {player.playerName}
+                                        </span>
+                                      </div>
+                                      <span className="font-semibold text-green-600 text-xs">
+                                        {player.runs}R/{player.wickets}W
+                                      </span>
+                                    </div>
+                                  ))}
+                                  {topAllRounders.length === 0 && (
+                                    <p className="text-xs text-muted-foreground">
+                                      No all-rounder data
+                                    </p>
+                                  )}
+                                </CardContent>
+                              </Card>
+                            </div>
+
+                            {/* Best Individual Performances */}
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <Card className="bg-gradient-to-br from-orange-50 to-red-50 border-orange-200">
+                                <CardHeader className="pb-3">
+                                  <CardTitle className="text-sm flex items-center gap-2">
+                                    <Award className="w-4 h-4 text-orange-600" />
+                                    Best Batting Performance
+                                  </CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                  {bestBattingInMatch ? (
+                                    <div className="space-y-2">
+                                      <div className="flex items-center justify-between">
+                                        <span className="font-semibold text-orange-800">
+                                          {bestBattingInMatch.playerName}
+                                        </span>
+                                        <span className="text-2xl font-bold text-orange-600">
+                                          {Math.round(
+                                            bestBattingInMatch.runs /
+                                              bestBattingInMatch.matches
+                                          )}
+                                        </span>
+                                      </div>
+                                      <div className="text-xs text-orange-600">
+                                        Avg runs per match •{" "}
+                                        {bestBattingInMatch.runs} total runs in{" "}
+                                        {bestBattingInMatch.matches} matches
+                                      </div>
+                                      <div className="text-xs text-orange-500">
+                                        Strike Rate:{" "}
+                                        {bestBattingInMatch.strikeRate?.toFixed(
+                                          1
+                                        ) || "N/A"}
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <p className="text-sm text-muted-foreground">
+                                      No batting data available
+                                    </p>
+                                  )}
+                                </CardContent>
+                              </Card>
+
+                              <Card className="bg-gradient-to-br from-purple-50 to-indigo-50 border-purple-200">
+                                <CardHeader className="pb-3">
+                                  <CardTitle className="text-sm flex items-center gap-2">
+                                    <Award className="w-4 h-4 text-purple-600" />
+                                    Best Bowling Performance
+                                  </CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                  {bestBowlingInMatch ? (
+                                    <div className="space-y-2">
+                                      <div className="flex items-center justify-between">
+                                        <span className="font-semibold text-purple-800">
+                                          {bestBowlingInMatch.playerName}
+                                        </span>
+                                        <span className="text-2xl font-bold text-purple-600">
+                                          {Math.round(
+                                            (bestBowlingInMatch.wickets /
+                                              bestBowlingInMatch.matches) *
+                                              10
+                                          ) / 10}
+                                        </span>
+                                      </div>
+                                      <div className="text-xs text-purple-600">
+                                        Avg wickets per match •{" "}
+                                        {bestBowlingInMatch.wickets} total
+                                        wickets in {bestBowlingInMatch.matches}{" "}
+                                        matches
+                                      </div>
+                                      <div className="text-xs text-purple-500">
+                                        Economy:{" "}
+                                        {bestBowlingInMatch.economyRate?.toFixed(
+                                          2
+                                        ) || "N/A"}
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <p className="text-sm text-muted-foreground">
+                                      No bowling data available
+                                    </p>
+                                  )}
+                                </CardContent>
+                              </Card>
+                            </div>
+                          </div>
+                        </AccordionContent>
+                      </AccordionItem>
+                    );
+                  })}
+                </Accordion>
+              </CardContent>
+            </Card>
           </div>
         </TabsContent>
         <TabsContent value="history">

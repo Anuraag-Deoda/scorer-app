@@ -36,6 +36,7 @@ export const ThemeToggle = () => {
 }
 
 export { useTheme };
+export { ThemeSwitcher } from './theme-switcher';
 
 function SunIcon(props: React.SVGProps<SVGSVGElement>) {
   return (

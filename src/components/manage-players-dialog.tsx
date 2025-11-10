@@ -135,31 +135,9 @@ export default function ManagePlayersDialog({
 
   useEffect(() => {
     if (isOpen) {
-      // Fetch teams and players from the API instead of using match.teams
-      Promise.all([
-        fetch('/api/teams').then(res => res.json()),
-        fetch('/api/players').then(res => res.json())
-      ]).then(([teamsRes, playersRes]) => {
-        // Map players to teams
-        const teams: Team[] = teamsRes.teams || [];
-        const players: Player[] = playersRes.players || [];
-        // For each team, assign players whose names match (fallback: assign evenly)
-        teams.forEach((team, i) => {
-          team.players = players.filter((p, idx) => Math.floor(idx / 11) === i);
-        });
-        if (teams.length === 2) {
-          setLocalTeams([teams[0], teams[1]]);
-        } else {
-          setLocalTeams(JSON.parse(JSON.stringify(match.teams)));
-        }
-      }).catch(() => {
-        toast({
-          variant: "destructive",
-          title: "Failed to fetch teams",
-          description: "Using local match data as a fallback.",
-        });
-        setLocalTeams(JSON.parse(JSON.stringify(match.teams)));
-      });
+      // Just use the match teams directly - they should already have proper player data
+      // from tournament team assignments
+      setLocalTeams(JSON.parse(JSON.stringify(match.teams)));
     }
   }, [isOpen, match.teams]);
 

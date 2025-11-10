@@ -78,6 +78,435 @@
     --info: 221.2 83.2% 53.3%;
     --info-foreground: 210 40% 98%;
   }
+
+  /* Cricket Green Theme */
+  .cricket-green {
+    --background: 120 20% 97%;
+    --foreground: 120 10% 9%;
+    --card: 120 20% 98%;
+    --card-foreground: 120 10% 9%;
+    --popover: 120 20% 98%;
+    --popover-foreground: 120 10% 9%;
+    --primary: 142 76% 36%;
+    --primary-foreground: 120 20% 98%;
+    --secondary: 120 20% 90%;
+    --secondary-foreground: 120 10% 9%;
+    --muted: 120 20% 90%;
+    --muted-foreground: 120 10% 45%;
+    --accent: 120 20% 90%;
+    --accent-foreground: 120 10% 9%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 120 20% 98%;
+    --border: 120 20% 85%;
+    --input: 120 20% 85%;
+    --ring: 142 76% 36%;
+    
+    /* Chart Colors - Cricket Green */
+    --chart-1: 142 76% 36%;
+    --chart-2: 120 60% 30%;
+    --chart-3: 47 95% 53%;
+    --chart-4: 346 77% 49%;
+    --chart-5: 262 83% 57%;
+    --chart-6: 24 95% 53%;
+    --chart-7: 0 72% 50%;
+    --chart-8: 280 65% 60%;
+  }
+
+  /* Stadium Blue Theme */
+  .stadium-blue {
+    --background: 210 40% 98%;
+    --foreground: 210 40% 8%;
+    --card: 210 40% 99%;
+    --card-foreground: 210 40% 8%;
+    --popover: 210 40% 99%;
+    --popover-foreground: 210 40% 8%;
+    --primary: 210 100% 50%;
+    --primary-foreground: 210 40% 98%;
+    --secondary: 210 40% 92%;
+    --secondary-foreground: 210 40% 8%;
+    --muted: 210 40% 92%;
+    --muted-foreground: 210 20% 45%;
+    --accent: 210 40% 92%;
+    --accent-foreground: 210 40% 8%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 210 40% 87%;
+    --input: 210 40% 87%;
+    --ring: 210 100% 50%;
+    
+    /* Chart Colors - Stadium Blue */
+    --chart-1: 210 100% 50%;
+    --chart-2: 200 80% 45%;
+    --chart-3: 47 95% 53%;
+    --chart-4: 346 77% 49%;
+    --chart-5: 262 83% 57%;
+    --chart-6: 24 95% 53%;
+    --chart-7: 0 72% 50%;
+    --chart-8: 280 65% 60%;
+  }
+
+  /* Sunset Orange Theme */
+  .sunset-orange {
+    --background: 30 40% 98%;
+    --foreground: 30 40% 8%;
+    --card: 30 40% 99%;
+    --card-foreground: 30 40% 8%;
+    --popover: 30 40% 99%;
+    --popover-foreground: 30 40% 8%;
+    --primary: 24 95% 53%;
+    --primary-foreground: 30 40% 98%;
+    --secondary: 30 40% 92%;
+    --secondary-foreground: 30 40% 8%;
+    --muted: 30 40% 92%;
+    --muted-foreground: 30 20% 45%;
+    --accent: 30 40% 92%;
+    --accent-foreground: 30 40% 8%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 30 40% 98%;
+    --border: 30 40% 87%;
+    --input: 30 40% 87%;
+    --ring: 24 95% 53%;
+    
+    /* Chart Colors - Sunset Orange */
+    --chart-1: 24 95% 53%;
+    --chart-2: 15 85% 50%;
+    --chart-3: 47 95% 53%;
+    --chart-4: 346 77% 49%;
+    --chart-5: 262 83% 57%;
+    --chart-6: 142 76% 36%;
+    --chart-7: 0 72% 50%;
+    --chart-8: 280 65% 60%;
+  }
+
+  /* Royal Purple Theme */
+  .royal-purple {
+    --background: 270 20% 98%;
+    --foreground: 270 20% 8%;
+    --card: 270 20% 99%;
+    --card-foreground: 270 20% 8%;
+    --popover: 270 20% 99%;
+    --popover-foreground: 270 20% 8%;
+    --primary: 262 83% 57%;
+    --primary-foreground: 270 20% 98%;
+    --secondary: 270 20% 92%;
+    --secondary-foreground: 270 20% 8%;
+    --muted: 270 20% 92%;
+    --muted-foreground: 270 10% 45%;
+    --accent: 270 20% 92%;
+    --accent-foreground: 270 20% 8%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 270 20% 98%;
+    --border: 270 20% 87%;
+    --input: 270 20% 87%;
+    --ring: 262 83% 57%;
+    
+    /* Chart Colors - Royal Purple */
+    --chart-1: 262 83% 57%;
+    --chart-2: 280 65% 60%;
+    --chart-3: 47 95% 53%;
+    --chart-4: 346 77% 49%;
+    --chart-5: 142 76% 36%;
+    --chart-6: 24 95% 53%;
+    --chart-7: 0 72% 50%;
+    --chart-8: 210 100% 50%;
+  }
+
+  /* Night Mode (Enhanced Dark) */
+  .night-mode {
+    --background: 240 10% 3.9%;
+    --foreground: 0 0% 98%;
+    --card: 240 10% 3.9%;
+    --card-foreground: 0 0% 98%;
+    --popover: 240 10% 3.9%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 142 76% 36%;
+    --primary-foreground: 240 10% 3.9%;
+    --secondary: 240 3.7% 15.9%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 240 3.7% 15.9%;
+    --muted-foreground: 240 5% 64.9%;
+    --accent: 240 3.7% 15.9%;
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 240 3.7% 15.9%;
+    --input: 240 3.7% 15.9%;
+    --ring: 142 76% 36%;
+    
+    /* Chart Colors - Night Mode */
+    --chart-1: 142 76% 36%;
+    --chart-2: 210 100% 50%;
+    --chart-3: 47 95% 53%;
+    --chart-4: 346 77% 49%;
+    --chart-5: 262 83% 57%;
+    --chart-6: 24 95% 53%;
+    --chart-7: 0 72% 50%;
+    --chart-8: 280 65% 60%;
+  }
+
+  /* Ocean Teal Theme */
+  .ocean-teal {
+    --background: 180 25% 98%;
+    --foreground: 180 25% 8%;
+    --card: 180 25% 99%;
+    --card-foreground: 180 25% 8%;
+    --popover: 180 25% 99%;
+    --popover-foreground: 180 25% 8%;
+    --primary: 178 60% 48%;
+    --primary-foreground: 180 25% 98%;
+    --secondary: 180 25% 92%;
+    --secondary-foreground: 180 25% 8%;
+    --muted: 180 25% 92%;
+    --muted-foreground: 180 15% 45%;
+    --accent: 180 25% 92%;
+    --accent-foreground: 180 25% 8%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 180 25% 98%;
+    --border: 180 25% 87%;
+    --input: 180 25% 87%;
+    --ring: 178 60% 48%;
+    
+    /* Chart Colors - Ocean Teal */
+    --chart-1: 178 60% 48%;
+    --chart-2: 188 70% 45%;
+    --chart-3: 47 95% 53%;
+    --chart-4: 346 77% 49%;
+    --chart-5: 262 83% 57%;
+    --chart-6: 24 95% 53%;
+    --chart-7: 0 72% 50%;
+    --chart-8: 280 65% 60%;
+  }
+
+  /* Cherry Blossom Theme */
+  .cherry-blossom {
+    --background: 330 25% 98%;
+    --foreground: 330 25% 8%;
+    --card: 330 25% 99%;
+    --card-foreground: 330 25% 8%;
+    --popover: 330 25% 99%;
+    --popover-foreground: 330 25% 8%;
+    --primary: 330 81% 60%;
+    --primary-foreground: 330 25% 98%;
+    --secondary: 330 25% 92%;
+    --secondary-foreground: 330 25% 8%;
+    --muted: 330 25% 92%;
+    --muted-foreground: 330 15% 45%;
+    --accent: 330 25% 92%;
+    --accent-foreground: 330 25% 8%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 330 25% 98%;
+    --border: 330 25% 87%;
+    --input: 330 25% 87%;
+    --ring: 330 81% 60%;
+    
+    /* Chart Colors - Cherry Blossom */
+    --chart-1: 330 81% 60%;
+    --chart-2: 340 75% 55%;
+    --chart-3: 47 95% 53%;
+    --chart-4: 346 77% 49%;
+    --chart-5: 262 83% 57%;
+    --chart-6: 24 95% 53%;
+    --chart-7: 0 72% 50%;
+    --chart-8: 280 65% 60%;
+  }
+
+  /* Forest Dark Theme */
+  .forest-dark {
+    --background: 150 20% 8%;
+    --foreground: 150 20% 95%;
+    --card: 150 20% 8%;
+    --card-foreground: 150 20% 95%;
+    --popover: 150 20% 8%;
+    --popover-foreground: 150 20% 95%;
+    --primary: 142 76% 36%;
+    --primary-foreground: 150 20% 8%;
+    --secondary: 150 15% 15%;
+    --secondary-foreground: 150 20% 95%;
+    --muted: 150 15% 15%;
+    --muted-foreground: 150 10% 65%;
+    --accent: 150 15% 15%;
+    --accent-foreground: 150 20% 95%;
+    --destructive: 0 62% 30%;
+    --destructive-foreground: 150 20% 95%;
+    --border: 150 15% 15%;
+    --input: 150 15% 15%;
+    --ring: 142 76% 36%;
+    
+    /* Chart Colors - Forest Dark */
+    --chart-1: 142 76% 36%;
+    --chart-2: 120 60% 30%;
+    --chart-3: 47 95% 53%;
+    --chart-4: 346 77% 49%;
+    --chart-5: 262 83% 57%;
+    --chart-6: 24 95% 53%;
+    --chart-7: 0 72% 50%;
+    --chart-8: 280 65% 60%;
+  }
+
+  /* Midnight Blue Theme */
+  .midnight-blue {
+    --background: 220 30% 8%;
+    --foreground: 220 30% 95%;
+    --card: 220 30% 8%;
+    --card-foreground: 220 30% 95%;
+    --popover: 220 30% 8%;
+    --popover-foreground: 220 30% 95%;
+    --primary: 217 91% 60%;
+    --primary-foreground: 220 30% 8%;
+    --secondary: 220 25% 15%;
+    --secondary-foreground: 220 30% 95%;
+    --muted: 220 25% 15%;
+    --muted-foreground: 220 15% 65%;
+    --accent: 220 25% 15%;
+    --accent-foreground: 220 30% 95%;
+    --destructive: 0 62% 30%;
+    --destructive-foreground: 220 30% 95%;
+    --border: 220 25% 15%;
+    --input: 220 25% 15%;
+    --ring: 217 91% 60%;
+    
+    /* Chart Colors - Midnight Blue */
+    --chart-1: 217 91% 60%;
+    --chart-2: 210 100% 50%;
+    --chart-3: 47 95% 53%;
+    --chart-4: 346 77% 49%;
+    --chart-5: 262 83% 57%;
+    --chart-6: 24 95% 53%;
+    --chart-7: 0 72% 50%;
+    --chart-8: 280 65% 60%;
+  }
+
+  /* Golden Hour Theme */
+  .golden-hour {
+    --background: 45 40% 98%;
+    --foreground: 45 40% 8%;
+    --card: 45 40% 99%;
+    --card-foreground: 45 40% 8%;
+    --popover: 45 40% 99%;
+    --popover-foreground: 45 40% 8%;
+    --primary: 43 96% 56%;
+    --primary-foreground: 45 40% 8%;
+    --secondary: 45 40% 92%;
+    --secondary-foreground: 45 40% 8%;
+    --muted: 45 40% 92%;
+    --muted-foreground: 45 20% 45%;
+    --accent: 45 40% 92%;
+    --accent-foreground: 45 40% 8%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 45 40% 98%;
+    --border: 45 40% 87%;
+    --input: 45 40% 87%;
+    --ring: 43 96% 56%;
+    
+    /* Chart Colors - Golden Hour */
+    --chart-1: 43 96% 56%;
+    --chart-2: 38 92% 50%;
+    --chart-3: 47 95% 53%;
+    --chart-4: 346 77% 49%;
+    --chart-5: 262 83% 57%;
+    --chart-6: 24 95% 53%;
+    --chart-7: 0 72% 50%;
+    --chart-8: 280 65% 60%;
+  }
+
+  /* Neon Cyber Theme */
+  .neon-cyber {
+    --background: 260 15% 5%;
+    --foreground: 260 15% 95%;
+    --card: 260 15% 5%;
+    --card-foreground: 260 15% 95%;
+    --popover: 260 15% 5%;
+    --popover-foreground: 260 15% 95%;
+    --primary: 280 100% 70%;
+    --primary-foreground: 260 15% 5%;
+    --secondary: 260 10% 12%;
+    --secondary-foreground: 260 15% 95%;
+    --muted: 260 10% 12%;
+    --muted-foreground: 260 10% 70%;
+    --accent: 260 10% 12%;
+    --accent-foreground: 260 15% 95%;
+    --destructive: 0 100% 50%;
+    --destructive-foreground: 260 15% 95%;
+    --border: 260 10% 12%;
+    --input: 260 10% 12%;
+    --ring: 280 100% 70%;
+    
+    /* Chart Colors - Neon Cyber */
+    --chart-1: 280 100% 70%;
+    --chart-2: 300 100% 60%;
+    --chart-3: 120 100% 50%;
+    --chart-4: 0 100% 50%;
+    --chart-5: 60 100% 50%;
+    --chart-6: 180 100% 50%;
+    --chart-7: 240 100% 60%;
+    --chart-8: 320 100% 60%;
+  }
+
+  /* Autumn Leaves Theme */
+  .autumn-leaves {
+    --background: 25 40% 98%;
+    --foreground: 25 40% 8%;
+    --card: 25 40% 99%;
+    --card-foreground: 25 40% 8%;
+    --popover: 25 40% 99%;
+    --popover-foreground: 25 40% 8%;
+    --primary: 15 85% 50%;
+    --primary-foreground: 25 40% 98%;
+    --secondary: 25 40% 92%;
+    --secondary-foreground: 25 40% 8%;
+    --muted: 25 40% 92%;
+    --muted-foreground: 25 20% 45%;
+    --accent: 25 40% 92%;
+    --accent-foreground: 25 40% 8%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 25 40% 98%;
+    --border: 25 40% 87%;
+    --input: 25 40% 87%;
+    --ring: 15 85% 50%;
+    
+    /* Chart Colors - Autumn Leaves */
+    --chart-1: 15 85% 50%;
+    --chart-2: 30 90% 55%;
+    --chart-3: 47 95% 53%;
+    --chart-4: 346 77% 49%;
+    --chart-5: 262 83% 57%;
+    --chart-6: 24 95% 53%;
+    --chart-7: 0 72% 50%;
+    --chart-8: 280 65% 60%;
+  }
+
+  /* Arctic Ice Theme */
+  .arctic-ice {
+    --background: 200 20% 98%;
+    --foreground: 200 20% 8%;
+    --card: 200 20% 99%;
+    --card-foreground: 200 20% 8%;
+    --popover: 200 20% 99%;
+    --popover-foreground: 200 20% 8%;
+    --primary: 195 100% 50%;
+    --primary-foreground: 200 20% 98%;
+    --secondary: 200 20% 92%;
+    --secondary-foreground: 200 20% 8%;
+    --muted: 200 20% 92%;
+    --muted-foreground: 200 10% 45%;
+    --accent: 200 20% 92%;
+    --accent-foreground: 200 20% 8%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 200 20% 98%;
+    --border: 200 20% 87%;
+    --input: 200 20% 87%;
+    --ring: 195 100% 50%;
+    
+    /* Chart Colors - Arctic Ice */
+    --chart-1: 195 100% 50%;
+    --chart-2: 210 100% 45%;
+    --chart-3: 47 95% 53%;
+    --chart-4: 346 77% 49%;
+    --chart-5: 262 83% 57%;
+    --chart-6: 24 95% 53%;
+    --chart-7: 0 72% 50%;
+    --chart-8: 280 65% 60%;
+  }
 }
 
 @layer base {
@@ -86,6 +515,12 @@
   }
   body {
     @apply bg-background text-foreground;
+    transition: background-color 0.3s ease, color 0.3s ease;
+  }
+  
+  /* Smooth theme transitions */
+  *, *::before, *::after {
+    transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
   }
 }
 
@@ -99,7 +534,12 @@
   
   /* Enhanced card styling */
   .card-glow {
-    box-shadow: 0 0 20px rgba(59, 130, 246, 0.1);
+    box-shadow: 0 0 20px hsl(var(--primary) / 0.1);
+  }
+  
+  .card-glow-hover:hover {
+    box-shadow: 0 0 30px hsl(var(--primary) / 0.2);
+    transform: translateY(-2px);
   }
   
   /* Smooth transitions */
@@ -113,6 +553,136 @@
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
+  }
+  
+  .text-gradient-rainbow {
+    background: linear-gradient(135deg, 
+      hsl(var(--chart-1)), 
+      hsl(var(--chart-2)), 
+      hsl(var(--chart-3)), 
+      hsl(var(--chart-4)));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    background-size: 200% 200%;
+    animation: gradient-shift 3s ease infinite;
+  }
+  
+  /* Gradient backgrounds */
+  .bg-gradient-primary {
+    background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary) / 0.8));
+  }
+  
+  .bg-gradient-card {
+    background: linear-gradient(135deg, hsl(var(--card)), hsl(var(--muted) / 0.5));
+  }
+  
+  .bg-gradient-theme {
+    background: linear-gradient(135deg, 
+      hsl(var(--primary) / 0.1), 
+      hsl(var(--chart-2) / 0.1), 
+      hsl(var(--chart-3) / 0.1));
+  }
+  
+  /* Glass morphism effect */
+  .glass {
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+  }
+  
+  .glass-dark {
+    background: rgba(0, 0, 0, 0.1);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  
+  /* Animated borders */
+  .border-gradient {
+    border: 2px solid transparent;
+    background: linear-gradient(hsl(var(--background)), hsl(var(--background))) padding-box,
+                linear-gradient(135deg, hsl(var(--primary)), hsl(var(--chart-2))) border-box;
+  }
+  
+  .border-gradient-animated {
+    border: 2px solid transparent;
+    background: linear-gradient(hsl(var(--background)), hsl(var(--background))) padding-box,
+                linear-gradient(135deg, hsl(var(--primary)), hsl(var(--chart-2)), hsl(var(--chart-3))) border-box;
+    background-size: 200% 200%;
+    animation: gradient-shift 3s ease infinite;
+  }
+  
+  /* Hover effects */
+  .hover-lift {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  
+  .hover-lift:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 25px hsl(var(--primary) / 0.15);
+  }
+  
+  /* Pulse animation */
+  .pulse-primary {
+    animation: pulse-primary 2s infinite;
+  }
+  
+  /* Shimmer effect */
+  .shimmer {
+    background: linear-gradient(90deg, 
+      transparent, 
+      hsl(var(--primary) / 0.1), 
+      transparent);
+    background-size: 200% 100%;
+    animation: shimmer 2s infinite;
+  }
+}
+
+/* Keyframe animations */
+@keyframes gradient-shift {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes pulse-primary {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.05);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes glow {
+  0%, 100% {
+    box-shadow: 0 0 20px hsl(var(--primary) / 0.1);
+  }
+  50% {
+    box-shadow: 0 0 30px hsl(var(--primary) / 0.3);
   }
 }
 

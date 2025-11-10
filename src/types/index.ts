@@ -376,3 +376,137 @@ export interface Tournament {
   awards?: TournamentAwards;
   useAuction?: boolean; // Flag to indicate if tournament uses auction system
 }
+
+// Team Historical Performance Types
+export interface TeamHistory {
+  id: number;
+  teamId: number;
+  team: {
+    id: number;
+    name: string;
+    logo?: string;
+  };
+  totalTournaments: number;
+  totalMatches: number;
+  matchesWon: number;
+  matchesLost: number;
+  matchesTied: number;
+  winPercentage: number;
+  averageNetRunRate: number;
+  totalRunsScored: number;
+  totalRunsConceded: number;
+  tournamentsWon: number;
+  finalsReached: number;
+  playoffsReached: number;
+  highestTeamTotal: number;
+  lowestTeamTotal?: number;
+  bestNetRunRate: number;
+  worstNetRunRate: number;
+  firstTournament?: Date;
+  lastTournament?: Date;
+  tournamentHistories: TeamTournamentHistory[];
+  headToHeadRecords: TeamHeadToHeadRecord[];
+  venueRecords: TeamVenueRecord[];
+}
+
+export interface TeamTournamentHistory {
+  id: number;
+  tournament: {
+    id: string;
+    name: string;
+    createdDate: Date;
+  };
+  position?: number;
+  points: number;
+  matchesPlayed: number;
+  matchesWon: number;
+  matchesLost: number;
+  matchesTied: number;
+  netRunRate: number;
+  runsScored: number;
+  runsConceded: number;
+  oversFaced: number;
+  oversBowled: number;
+  result?: string;
+  eliminatedBy?: string;
+  eliminatedIn?: string;
+  startDate?: Date;
+  endDate?: Date;
+}
+
+export interface TeamHeadToHeadRecord {
+  id: number;
+  opponent: {
+    id: number;
+    name: string;
+    logo?: string;
+  };
+  matchesPlayed: number;
+  matchesWon: number;
+  matchesLost: number;
+  matchesTied: number;
+  winPercentage: number;
+  averageMargin: number;
+  totalRunsScored: number;
+  totalRunsConceded: number;
+  recentForm?: string;
+  lastMeeting?: Date;
+  lastResult?: string;
+  homeWins: number;
+  awayWins: number;
+  neutralWins: number;
+}
+
+export interface TeamVenueRecord {
+  id: number;
+  venue: string;
+  matchesPlayed: number;
+  matchesWon: number;
+  matchesLost: number;
+  matchesTied: number;
+  winPercentage: number;
+  averageScore: number;
+  averageConceded: number;
+  highestScore: number;
+  lowestScore?: number;
+  bestNetRunRate: number;
+  firstMatch?: Date;
+  lastMatch?: Date;
+}
+
+export interface TeamComposition {
+  id: number;
+  teamId: number;
+  tournamentId: string;
+  totalPlayers: number;
+  batsmen: number;
+  bowlers: number;
+  allRounders: number;
+  wicketKeepers: number;
+  newPlayers: number;
+  experiencedPlayers: number;
+  veteranPlayers: number;
+  averageRating: number;
+  highestRating: number;
+  lowestRating: number;
+  retainedFromPrevious: number;
+  newSignings: number;
+  squadValue: number;
+  squadBalance: number;
+}
+
+export interface TeamAnalytics {
+  teamId: number;
+  teamName: string;
+  value: number;
+  totalMatches: number;
+  totalWins: number;
+  tournaments: number;
+  trend: 'improving' | 'declining' | 'stable';
+}
+
+export interface TeamComparisonData {
+  metric: string;
+  timeframe: string;
+  data: TeamAnalytics[];
+}

@@ -84,6 +84,10 @@ model Tournament {
   transfers   PlayerTransfer[]
   partnershipRecords PartnershipRecord[]
   battingPositionStats BattingPositionStats[]
+  
+  // Team historical tracking
+  tournamentHistories TeamTournamentHistory[]
+  compositions TeamComposition[]
 }
 
 model TournamentTeam {

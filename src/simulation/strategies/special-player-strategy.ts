@@ -14,7 +14,7 @@ export class SpecialPlayerStrategy implements SimulationStrategy {
     const nonStrikerName = context.nonStriker.name;
     const bowlerName = context.bowler.name;
     // const specialPlayerNames = ['Vicky', 'Sonal J', 'Harshal'];
-   const specialPlayerNames = ['Sonal J', 'IT Prthamesh',  'Priynka', 'Venu'];
+   const specialPlayerNames = ['Sonal J', 'IT Prthamesh',  'richa', 'Venu'];
 
     return (
       specialPlayerNames.includes(strikerName) ||
@@ -33,7 +33,7 @@ export class SpecialPlayerStrategy implements SimulationStrategy {
 
     for (let i = 0; i < 6; i++) {
       let outcome: BallOutcome;
-      if (context.bowler.name === '') {
+      if (context.bowler.name === 'Hricha') {
         outcome = this.simulateHarshalBowling();
       } else if (context.bowler.name === 'Sona J') {
         outcome = this.simulateHarshalBowling();
@@ -45,11 +45,11 @@ export class SpecialPlayerStrategy implements SimulationStrategy {
         outcome = this.simulatePrashantBowling();
       }else if (context.bowler.name === 'Prashant') {
         outcome = this.simulatePrashantBowling();
-      }else if (onStrike.name === 'Priyanka') {
+      }else if (onStrike.name === 'ravinra') {
         outcome = this.simulateAnuraagBatting();
       } else if (onStrike.name === 'imran k') {
         outcome = this.simulateAnuraagBatting();
-      } else if (onStrike.name === 'Aasif') {
+      } else if (onStrike.name === 'nitin s') {
         outcome = this.simulateHarshalBatting();
       } else if (onStrike.name === 'Prathamesh D') {
         outcome = this.simulatePrashantBatting();
@@ -71,7 +71,7 @@ export class SpecialPlayerStrategy implements SimulationStrategy {
     return {
       outcomes,
       commentary: 'An over simulated using statistical probabilities..',
-      cost: 0.001,
+      cost: 0.00,
       debug: {
         strategy: this.name,
         flow: '----',

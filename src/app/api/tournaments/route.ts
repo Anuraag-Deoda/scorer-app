@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { PrismaClient } from '@prisma/client';
-
-const prisma = new PrismaClient();
+import { prisma } from '@/lib/prisma';
+import { findOrCreateTeam, normalizeTeamName as normalizeName } from '@/lib/team-utils';
+import { DEFAULT_PLAYERS } from '@/data/default-players';
 
 export async function GET() {
   try {
@@ -60,7 +60,8 @@ export async function GET() {
           name: tt.team.name,
           logo: tt.team.logo,
           homeGround: tt.team.homeGround,
-          players: tt.players.map(tp => tp.player.id),
+          // Return player objects with id and name so the UI can render real names
+          players: tt.players.map(tp => ({ id: tp.player.id, name: tp.player.name })),
           points: tt.points,
           matchesPlayed: tt.matchesPlayed,
           matchesWon: tt.matchesWon,
@@ -159,31 +160,12 @@ export async function POST(request: NextRequest) {
     // Create teams and their players
     for (const teamData of teams) {
       try {
-        // Create or update team
-        let team = await prisma.team.findFirst({
-          where: { name: teamData.name },
+        // Use utility function to find or create team (prevents duplicates)
+        const team = await findOrCreateTeam({
+          name: teamData.name,
+          logo: teamData.logo,
+          homeGround: teamData.homeGround,
         });
-
-        if (!team) {
-          team = await prisma.team.create({
-            data: {
-              name: teamData.name,
-              logo: teamData.logo,
-              homeGround: teamData.homeGround,
-            },
-          });
-          console.log('Created team:', team.name, 'with ID:', team.id);
-        } else {
-          // Update existing team with logo and home ground if not set
-          team = await prisma.team.update({
-            where: { id: team.id },
-            data: {
-              logo: teamData.logo || team.logo,
-              homeGround: teamData.homeGround || team.homeGround,
-            },
-          });
-          console.log('Updated team:', team.name, 'with ID:', team.id);
-        }
 
         // Store the mapping from frontend ID to database ID
         teamIdMapping.set(teamData.id, team.id);
@@ -209,11 +191,36 @@ export async function POST(request: NextRequest) {
         console.log('Created tournament team:', tournamentTeam.id);
 
         // Create tournament team players
-        for (const playerId of teamData.players) {
+        for (const defaultPlayerId of teamData.players) {
+          // Map default player id -> name, then resolve existing Player by name only (do not create)
+          const def = DEFAULT_PLAYERS.find(p => p.id === defaultPlayerId);
+          if (!def) {
+            throw new Error(`Unknown player id from request: ${defaultPlayerId}`);
+          }
+
+          const targetName = def.name;
+
+          // Try exact match first
+          let dbPlayer = await prisma.player.findFirst({ where: { name: targetName } });
+
+          // Fallback to case/space/special-insensitive match
+          if (!dbPlayer) {
+            const allPlayers = await prisma.player.findMany({ select: { id: true, name: true } });
+            const normalizedTarget = normalizeName(targetName);
+            const match = allPlayers.find(p => normalizeName(p.name) === normalizedTarget);
+            if (match) {
+              dbPlayer = await prisma.player.findUnique({ where: { id: match.id } });
+            }
+          }
+
+          if (!dbPlayer) {
+            throw new Error(`Player not found in DB for name: ${targetName}`);
+          }
+
           await prisma.tournamentTeamPlayer.create({
             data: {
               tournamentTeamId: tournamentTeam.id,
-              playerId,
+              playerId: dbPlayer.id,
             },
           });
         }
