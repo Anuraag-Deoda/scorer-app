@@ -4,10 +4,22 @@ import { detectAndCreateAchievements } from '../player-achievements/route';
 
 const prisma = new PrismaClient();
 
+function normalizeName(s?: string) {
+  return (s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const { matchData, tournamentId, matchId, tournamentMatchId } = body;
+
+    // Build name->id maps for players and teams (resolve by names, not ids)
+    const [dbPlayers, dbTeams] = await Promise.all([
+      prisma.player.findMany({ select: { id: true, name: true } }),
+      prisma.team.findMany({ select: { id: true, name: true } }),
+    ]);
+    const playerNameToId = new Map(dbPlayers.map(p => [normalizeName(p.name), p.id]));
+    const teamNameToId = new Map(dbTeams.map(t => [normalizeName(t.name), t.id]));
 
     if (!matchData) {
       return NextResponse.json({ error: 'Match data is required' }, { status: 400 });
@@ -18,14 +30,22 @@ export async function POST(request: NextRequest) {
 
     // Process each team's players
     for (const team of matchData.teams) {
+      const teamNameNorm = normalizeName(team.name);
+      const dbTeamId = teamNameToId.get(teamNameNorm) ?? team.id;
       for (const player of team.players) {
+        const dbPlayerId = playerNameToId.get(normalizeName(player.name));
+        if (!dbPlayerId || !dbTeamId) {
+          // Skip if we cannot resolve
+          continue;
+        }
         // Calculate player stats from match data
         let runs = 0, ballsFaced = 0, fours = 0, sixes = 0;
         let wickets = 0, ballsBowled = 0, runsConceded = 0, maidens = 0;
 
         // Aggregate batting stats
         matchData.innings.forEach((innings: any) => {
-          if (innings.battingTeamId === team.id) {
+          const battingTeamName = normalizeName(innings?.battingTeam?.name);
+          if (battingTeamName === teamNameNorm) {
             innings.timeline.forEach((ball: any) => {
               if (ball.batsmanId === player.id) {
                 if (ball.event === 'run') {
@@ -33,7 +53,7 @@ export async function POST(request: NextRequest) {
                   ballsFaced += 1;
                   if (ball.runs === 4) fours += 1;
                   if (ball.runs === 6) sixes += 1;
-                } else if (['lb', 'b', 'w'].includes(ball.event)) {
+                } else if (["lb", "b", "w"].includes(ball.event)) {
                   ballsFaced += 1;
                 }
               }
@@ -43,7 +63,8 @@ export async function POST(request: NextRequest) {
 
         // Aggregate bowling stats
         matchData.innings.forEach((innings: any) => {
-          if (innings.bowlingTeamId === team.id) {
+          const bowlingTeamName = normalizeName(innings?.bowlingTeam?.name);
+          if (bowlingTeamName === teamNameNorm) {
             let overBalls = 0;
             let overRuns = 0;
             
@@ -85,8 +106,8 @@ export async function POST(request: NextRequest) {
           data: {
             matchId: matchId ? parseInt(matchId) : null,
             tournamentMatchId,
-            playerId: player.id,
-            teamId: team.id,
+            playerId: dbPlayerId,
+            teamId: dbTeamId,
             tournamentId,
             runs,
             ballsFaced,
@@ -111,14 +132,38 @@ export async function POST(request: NextRequest) {
 
         results.push(playerStats);
 
-        // Update career history if tournament is specified
+        // Detect mid-tournament team changes and create transfers
         if (tournamentId) {
+          // Find any active (leftDate null) history for this player in this tournament
+          const activeHistories = await prisma.playerCareerHistory.findMany({
+            where: { playerId: dbPlayerId, tournamentId, leftDate: null },
+          });
+          const activeOther = activeHistories.find(h => h.teamId !== dbTeamId);
+          if (activeOther) {
+            // Close previous team association
+            await prisma.playerCareerHistory.updateMany({
+              where: { id: activeOther.id },
+              data: { leftDate: new Date() },
+            });
+            // Create transfer record
+            await prisma.playerTransfer.create({
+              data: {
+                playerId: dbPlayerId,
+                fromTeamId: activeOther.teamId,
+                toTeamId: dbTeamId,
+                tournamentId,
+                transferType: 'tournament_change',
+                transferDate: new Date(),
+              },
+            });
+          }
+
           await prisma.playerCareerHistory.upsert({
             where: {
               playerId_tournamentId_teamId: {
-                playerId: player.id,
+                playerId: dbPlayerId,
                 tournamentId,
-                teamId: team.id,
+                teamId: dbTeamId,
               }
             },
             update: {
@@ -134,9 +179,9 @@ export async function POST(request: NextRequest) {
               manOfMatchAwards: isManOfMatch ? { increment: 1 } : undefined,
             },
             create: {
-              playerId: player.id,
+              playerId: dbPlayerId,
               tournamentId,
-              teamId: team.id,
+              teamId: dbTeamId,
               matchesPlayed: 1,
               runs,
               ballsFaced,
@@ -154,9 +199,9 @@ export async function POST(request: NextRequest) {
           const careerHistory = await prisma.playerCareerHistory.findUnique({
             where: {
               playerId_tournamentId_teamId: {
-                playerId: player.id,
+                playerId: dbPlayerId,
                 tournamentId,
-                teamId: team.id,
+                teamId: dbTeamId,
               }
             }
           });
@@ -189,7 +234,7 @@ export async function POST(request: NextRequest) {
             tournamentId,
             matchId: matchId ? parseInt(matchId) : null,
             venue: matchData.venue,
-            opponent: matchData.teams.find((t: any) => t.id !== team.id)?.name,
+            opponent: matchData.teams.find((t: any) => normalizeName(t.name) !== teamNameNorm)?.name,
           };
 
           const playerAchievements = await detectAndCreateAchievements(

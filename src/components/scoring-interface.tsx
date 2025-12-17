@@ -65,6 +65,35 @@ export default function ScoringInterface({ match, setMatch, endMatch, playerStat
     );
   }
 
+  // Choose openers support
+  const [opener1, setOpener1] = useState<number | null>(null);
+  const [opener2, setOpener2] = useState<number | null>(null);
+  const atStartOfInnings = currentInnings.overs === 0 && currentInnings.ballsThisOver === 0 && (currentInnings.timeline?.length ?? 0) === 0;
+  const battingChoices = currentInnings.battingTeam.players.filter(p => !p.isSubstitute || p.isImpactPlayer);
+  const applyOpeners = () => {
+    if (opener1 && opener2 && opener1 !== opener2) {
+      const newMatch = JSON.parse(JSON.stringify(match));
+      const inn = newMatch.innings[newMatch.currentInnings - 1];
+      inn.batsmanOnStrike = opener1;
+      inn.batsmanNonStrike = opener2;
+      // Reset partnership to reflect the selected openers
+      inn.currentPartnership = {
+        batsman1: opener1,
+        batsman2: opener2,
+        runs: 0,
+        balls: 0,
+      };
+      if (Array.isArray(inn.battingOrder)) {
+        inn.battingOrder = inn.battingOrder.filter((id: number) => id !== opener1 && id !== opener2);
+        inn.battingOrder.unshift(opener2);
+        inn.battingOrder.unshift(opener1);
+      } else {
+        inn.battingOrder = [opener1, opener2];
+      }
+      setMatch(newMatch);
+    }
+  };
+
   const battingTeam = currentInnings.battingTeam;
   const bowlingTeam = currentInnings.bowlingTeam;
   const onStrikeBatsman = battingTeam.players.find(p => p.id === currentInnings.batsmanOnStrike);
@@ -492,6 +521,26 @@ export default function ScoringInterface({ match, setMatch, endMatch, playerStat
             <CardTitle className="font-sans text-base font-semibold text-center">Scoring Controls</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
+            {atStartOfInnings && (
+              <div className="p-2 border rounded bg-muted/30 flex flex-col gap-2">
+                <div className="text-xs font-medium">Choose openers</div>
+                <div className="flex gap-2 items-center">
+                  <select className="border rounded px-2 py-1 text-xs" value={opener1 ?? ''} onChange={(e) => setOpener1(parseInt(e.target.value))}>
+                    <option value="">Striker</option>
+                    {battingChoices.map(p => (
+                      <option key={p.id} value={p.id}>{p.name}</option>
+                    ))}
+                  </select>
+                  <select className="border rounded px-2 py-1 text-xs" value={opener2 ?? ''} onChange={(e) => setOpener2(parseInt(e.target.value))}>
+                    <option value="">Non-striker</option>
+                    {battingChoices.map(p => (
+                      <option key={p.id} value={p.id}>{p.name}</option>
+                    ))}
+                  </select>
+                  <Button size="sm" onClick={applyOpeners} disabled={!opener1 || !opener2 || opener1 === opener2}>Set</Button>
+                </div>
+              </div>
+            )}
             <div className="grid grid-cols-4 gap-1.5">
               {[0, 1, 2, 3].map(runs => (
                 <Button key={runs} onClick={() => handleEvent('run', runs)} className="h-12 text-lg font-bold" variant="secondary" disabled={scoringControlsDisabled}>

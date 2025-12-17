@@ -410,7 +410,16 @@ function updateStats(match: Match, ball: BallDetails): Match {
         }
     }
 
-    if (onStrike && ball.runs % 2 === 1 && isLegalBall) {
+    // Determine if strike should rotate after this ball
+    // - Odd runs off the bat on legal deliveries rotate strike
+    // - Odd leg-byes/byes also rotate strike even though runs=0 (but extras reflect running)
+    const shouldRotateStrike = (
+        isLegalBall && ball.event === 'run' && (ball.runs % 2 === 1)
+    ) || (
+        isLegalBall && (ball.event === 'lb' || ball.event === 'b') && (ball.extras % 2 === 1)
+    );
+
+    if (onStrike && shouldRotateStrike) {
         [currentInnings.batsmanOnStrike, currentInnings.batsmanNonStrike] = [currentInnings.batsmanNonStrike, currentInnings.batsmanOnStrike];
         
         // Update partnership to maintain consistency with current strike
@@ -963,20 +972,18 @@ export function selectNextBatsman(match: Match, nextBatsmanId: number): Match | 
     // Set the next batsman on strike
     currentInnings.batsmanOnStrike = nextBatsmanId;
 
-    // Insert the new batsman in the correct position in batting order
+    // Insert/move the new batsman into the correct position in batting order
     if (Array.isArray(currentInnings.battingOrder)) {
-        if (!currentInnings.battingOrder.includes(nextBatsmanId)) {
-            // Find the correct position to insert the new batsman
-            // This should be right after the wicket number (wickets + 1)
-            // For example: if 5 wickets have fallen, new batsman goes to position 6
-            
-            const insertPosition = currentInnings.wickets + 1; // Position after the wickets fallen
-            
-            // Make sure we don't exceed the batting order length
-            const actualPosition = Math.min(insertPosition, currentInnings.battingOrder.length);
-            
-            currentInnings.battingOrder.splice(actualPosition, 0, nextBatsmanId);
+        // Remove existing occurrence of this batsman (he may be listed lower down, e.g. #10)
+        const existingIdx = currentInnings.battingOrder.indexOf(nextBatsmanId);
+        if (existingIdx !== -1) {
+            currentInnings.battingOrder.splice(existingIdx, 1);
         }
+
+        // Desired 1-based batting position is wickets+2 (openers are 1,2; after 1 wicket -> position 3)
+        // But our array is 0-based, so index = wickets + 1
+        const insertIndex = Math.min(currentInnings.wickets + 1, currentInnings.battingOrder.length);
+        currentInnings.battingOrder.splice(insertIndex, 0, nextBatsmanId);
     } else {
         currentInnings.battingOrder = [nextBatsmanId];
     }

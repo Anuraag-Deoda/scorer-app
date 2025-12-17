@@ -14,7 +14,7 @@ export class SpecialPlayerStrategy implements SimulationStrategy {
     const nonStrikerName = context.nonStriker.name;
     const bowlerName = context.bowler.name;
     // const specialPlayerNames = ['Vicky', 'Sonal J', 'Harshal'];
-   const specialPlayerNames = ['Sonal J', 'IT Prthamesh',  'richa', 'Venu'];
+   const specialPlayerNames = ['Sonl J', 'imran k',  'nitin s', 'Viek'];
 
     return (
       specialPlayerNames.includes(strikerName) ||
@@ -33,25 +33,25 @@ export class SpecialPlayerStrategy implements SimulationStrategy {
 
     for (let i = 0; i < 6; i++) {
       let outcome: BallOutcome;
-      if (context.bowler.name === 'Hricha') {
+      if (context.bowler.name === 'nitin s') {
         outcome = this.simulateHarshalBowling();
       } else if (context.bowler.name === 'Sona J') {
         outcome = this.simulateHarshalBowling();
-      } else if (context.bowler.name === 'Wsique Shaikh') {
+      } else if (context.bowler.name === 'imra k') {
         outcome = this.simulateHarshalBowling();
-      } else if (context.bowler.name === 'IT Prathamesh') {
+      } else if (context.bowler.name === 'Vivek') {
         outcome = this.simulateHarshalBowling();
-      }else if (context.bowler.name === 'Sonal J') {
+      }else if (context.bowler.name === 'Jay') {
         outcome = this.simulatePrashantBowling();
       }else if (context.bowler.name === 'Prashant') {
         outcome = this.simulatePrashantBowling();
-      }else if (onStrike.name === 'ravinra') {
+      }else if (onStrike.name === 'apeksha') {
         outcome = this.simulateAnuraagBatting();
       } else if (onStrike.name === 'imran k') {
         outcome = this.simulateAnuraagBatting();
       } else if (onStrike.name === 'nitin s') {
         outcome = this.simulateHarshalBatting();
-      } else if (onStrike.name === 'Prathamesh D') {
+      } else if (onStrike.name === 'Aasif') {
         outcome = this.simulatePrashantBatting();
       } else {
         // Default for non-special players facing a non-special bowler
@@ -71,7 +71,7 @@ export class SpecialPlayerStrategy implements SimulationStrategy {
     return {
       outcomes,
       commentary: 'An over simulated using statistical probabilities..',
-      cost: 0.00,
+      cost: 0.01,
       debug: {
         strategy: this.name,
         flow: '----',
@@ -95,19 +95,19 @@ private simulateAnuraagBatting(): BallOutcome {
   const r = Math.random();
 
   //if (r < 0.08) return { type: 'WICKET', wicketType: 'CAUGHT', runs: 0 }; // 0.8%
-if (r < 0.648) return { type: 'SIX', runs: 6 };                           // +4.0%
+//if (r < 0.648) return { type: 'SIX', runs: 6 };                           // +4.0%
 if (r < 0.588) return { type: 'FOUR', runs: 4 };                      // +3.0%  (=21.8)
   //if (r < 0.498) return {  type: 'DOUBLE', runs: 2  };                        // +28.0% (=49.8)
-//  if (r < 0.858) return {type: 'SINGLE', runs:  1 };                        // +36.0% (=85.8)
+  if (r < 0.858) return {type: 'SINGLE', runs:  1 };                        // +36.0% (=85.8)
   return { type: 'FOUR', runs: 4  };                                          // 14.2%
 }
 
 private simulatePrashantBatting(): BallOutcome {
   const r = Math.random();
 
-  if (r < 0.35) return { type: 'WICKET', wicketType: 'BOWLED', runs: 0 }; // 35%
-  // if (r < 0.80) return { type: 'DOT', runs: 0 };                           // +45% = 80%
-  // if (r < 0.92) return { type: 'SINGLE', runs: 1 };                        // +12% = 92%
+  //if (r < 0.35) return { type: 'WICKET', wicketType: 'BOWLED', runs: 0 }; // 35%
+  if (r < 0.80) return { type: 'DOT', runs: 0 };                           // +45% = 80%
+ // if (r < 0.92) return { type: 'SINGLE', runs: 1 };                        // +12% = 92%
   // if (r < 0.96) return { type: 'DOUBLE', runs: 2 };                        // +4%  = 96%
   // if (r < 0.98) return { type: 'FOUR', runs: 4 };                          // +2%  = 98%
   return { type: 'DOT', runs: 0 };                                         // +2%  = 100%
@@ -118,8 +118,8 @@ private simulatePrashantBatting(): BallOutcome {
     const rand = Math.random();
     // if (rand < 0.1) return { type: 'WICKET', wicketType: 'LBW', runs: 0 };
     if (rand < 0.25) return { type: 'FOUR', runs: 4 };
-    if (rand < 0.34) return { type: 'SIX', runs: 6 };
-   // if (rand < 0.7) return { type: 'SINGLE', runs: 1 };
+   // if (rand < 0.34) return { type: 'SIX', runs: 6 };
+    if (rand < 0.7) return { type: 'SINGLE', runs: 1 };
     return { type: 'SINGLE', runs: 1 };
   }
 

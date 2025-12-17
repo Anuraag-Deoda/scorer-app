@@ -3,6 +3,10 @@ import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
+function safeJson(s: any) {
+  try { return typeof s === 'string' ? JSON.parse(s) : s; } catch { return null as any; }
+}
+
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
@@ -104,27 +108,35 @@ export async function GET(request: NextRequest) {
       }
     });
 
-    // Team associations timeline
-    const teamTimeline = player.careerHistory.map(history => ({
-      tournamentId: history.tournamentId,
-      tournamentName: history.tournament.name,
-      teamId: history.teamId,
-      teamName: history.team.name,
-      joinedDate: history.joinedDate,
-      leftDate: history.leftDate,
-      role: history.role,
-      captaincy: history.captaincy,
-      stats: {
-        matches: history.matchesPlayed,
-        runs: history.runs,
-        wickets: history.wickets,
-        battingAverage: history.battingAverage,
-        bowlingAverage: history.bowlingAverage,
-        strikeRate: history.strikeRate,
-        economyRate: history.economyRate,
-        manOfMatchAwards: history.manOfMatchAwards,
-      }
-    }));
+    // Team associations timeline (dedupe by normalized team name)
+    const seenTeams = new Set<string>();
+    const teamTimeline = player.careerHistory
+      .map(history => ({
+        tournamentId: history.tournamentId,
+        tournamentName: history.tournament.name,
+        teamId: history.teamId,
+        teamName: history.team.name,
+        joinedDate: history.joinedDate,
+        leftDate: history.leftDate,
+        role: history.role,
+        captaincy: history.captaincy,
+        stats: {
+          matches: history.matchesPlayed,
+          runs: history.runs,
+          wickets: history.wickets,
+          battingAverage: history.battingAverage,
+          bowlingAverage: history.bowlingAverage,
+          strikeRate: history.strikeRate,
+          economyRate: history.economyRate,
+          manOfMatchAwards: history.manOfMatchAwards,
+        }
+      }))
+      .filter(entry => {
+        const key = `${entry.tournamentId}:${(entry.teamName || '').trim().toLowerCase()}`;
+        if (seenTeams.has(key)) return false;
+        seenTeams.add(key);
+        return true;
+      });
 
     // Performance trends
     const performanceTrends = recentMatches.map(match => ({
@@ -137,6 +149,52 @@ export async function GET(request: NextRequest) {
       economyRate: match.economyRate,
       isManOfMatch: match.isManOfMatch,
     }));
+
+    // Derive transfers if DB has none: when team changes across tournaments in time order
+    const dbTransfers = (player.transfers || []).map(tr => ({
+      id: tr.id,
+      transferDate: tr.transferDate,
+      transferType: tr.transferType,
+      tournament: tr.tournament?.name || null,
+      fromTeam: tr.fromTeam?.name || null,
+      toTeam: tr.toTeam?.name || null,
+    }));
+
+    let inferredTransfers: Array<{ transferDate: Date | null; tournament: string | null; fromTeam: string; toTeam: string; transferType: string } > = [];
+    if (dbTransfers.length === 0) {
+      const ordered = [...player.careerHistory].sort((a,b) => (a.joinedDate?.getTime()||0) - (b.joinedDate?.getTime()||0));
+      for (let i = 1; i < ordered.length; i++) {
+        const prev = ordered[i-1];
+        const curr = ordered[i];
+        if (prev.teamId !== curr.teamId) {
+          inferredTransfers.push({
+            transferDate: curr.joinedDate || null,
+            tournament: curr.tournament?.name || null,
+            fromTeam: prev.team?.name || 'Unknown',
+            toTeam: curr.team?.name || 'Unknown',
+            transferType: 'tournament_change',
+          });
+        }
+      }
+    }
+
+    // Against-teams breakdown (by names)
+    const opponentStats = {} as Record<string, { matches: number; runs: number; wickets: number }>;
+    for (const ps of player.playerStats) {
+      const tm = ps.tournamentMatch;
+      if (!tm || !tm.matchData) continue;
+      const md = typeof tm.matchData === 'string' ? safeJson(tm.matchData as any) : (tm.matchData as any);
+      if (!md || !Array.isArray(md.teams)) continue;
+      // Determine opponent by team name
+      const myTeamName = ps.team?.name || (md.teams.find((t:any)=>Array.isArray(t.players) && t.players.some((p:any)=>p?.name===player.name))?.name);
+      const opponent = md.teams.find((t:any)=> (t?.name || '') !== (myTeamName || ''))?.name || 'Unknown';
+      const key = (opponent || 'Unknown').trim().toLowerCase();
+      if (!opponentStats[key]) opponentStats[key] = { matches: 0, runs: 0, wickets: 0 };
+      opponentStats[key].matches += 1;
+      opponentStats[key].runs += ps.runs || 0;
+      opponentStats[key].wickets += ps.wickets || 0;
+    }
+    const vsTeams = Object.entries(opponentStats).map(([name, v])=>({ teamName: name, ...v }));
 
     return NextResponse.json({
       player: {
@@ -152,8 +210,9 @@ export async function GET(request: NextRequest) {
       careerStats: safeCareerStats,
       teamTimeline,
       achievements: player.achievements,
-      transfers: player.transfers,
+      transfers: dbTransfers.length ? dbTransfers : inferredTransfers,
       performanceTrends,
+      vsTeams,
       recentMatches: player.playerStats.slice(0, 10),
     });
 

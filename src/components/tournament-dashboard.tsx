@@ -1989,151 +1989,158 @@ export default function TournamentDashboard({
   }, [currentMatch]);
 
   const calculatePlayerStats = () => {
-    const stats: PlayerStats[] = [];
-    const playerMap = new Map<number, PlayerStats>();
+    const normalize = (s: string) => (s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    const keyOf = (teamName: string, playerName: string) => `${teamName}::${normalize(playerName)}`;
 
-    // Log the first completed match structure to understand data format
-    const firstCompletedMatch = tournament.matches.find(
-      (m) => m.status === "finished"
-    );
-    if (firstCompletedMatch) {
-      if (firstCompletedMatch.matchData?.innings) {
-        firstCompletedMatch.matchData.innings.forEach((innings, index) => {});
-      }
-    }
+    const playerMap = new Map<string, PlayerStats>();
 
-    // Calculate stats from completed matches
+    // Calculate stats from completed matches (aggregate by name within team)
     tournament.matches.forEach((match) => {
-      if (match.status === "finished" && match.matchData) {
-        //console.log(`\nProcessing match ${match.id}:`);
+      if (match.status !== "finished" || !match.matchData) return;
 
-        // Process batting and bowling stats from innings
-        match.matchData.innings.forEach((innings, index) => {
-          //console.log(`  Processing innings ${index + 1}:`);
+      // Track which name-keys have had their match count incremented for this match
+      const incrementedThisMatch = new Set<string>();
 
-          // Get batting team players
-          const battingTeam = innings.battingTeam;
+      match.matchData.innings.forEach((innings) => {
+        const battingTeam = innings.battingTeam;
+        const bowlingTeam = innings.bowlingTeam;
 
-          // Find the tournament team by name instead of ID
-          const tournamentTeam = tournament.teams.find(
-            (t) => t.name === battingTeam.name
-          );
-          if (!tournamentTeam) {
-            return;
+        const findTeam = (name: string) => tournament.teams.find((t) => t.name === name);
+        const tBat = findTeam(battingTeam.name);
+        const tBowl = findTeam(bowlingTeam.name);
+        if (!tBat || !tBowl) return;
+
+        // Batting aggregation by name
+        battingTeam.players.forEach((player) => {
+          const k = keyOf(tBat.name, player.name);
+          let ps = playerMap.get(k);
+          if (!ps) {
+            ps = {
+              playerId: player.id, // first-seen id (only for display caches)
+              playerName: player.name,
+              teamId: tBat.id,
+              teamName: tBat.name,
+              matches: 0,
+              runs: 0,
+              ballsFaced: 0,
+              fours: 0,
+              sixes: 0,
+              wickets: 0,
+              ballsBowled: 0,
+              runsConceded: 0,
+              maidens: 0,
+              average: 0,
+              strikeRate: 0,
+              economyRate: 0,
+            };
+            playerMap.set(k, ps);
+          } else {
+            // If the display name changed later (rename), reflect latest seen name
+            ps.playerName = player.name;
+            ps.playerId = ps.playerId ?? player.id;
           }
 
-          battingTeam.players.forEach((player) => {
-            let playerStat = playerMap.get(player.id);
-            if (!playerStat) {
-              // Create new player stat if it doesn't exist
-              playerStat = {
-                playerId: player.id,
-                playerName: player.name,
-                teamId: tournamentTeam.id, // Use tournament team ID
-                teamName: tournamentTeam.name,
-                matches: 0,
-                runs: 0,
-                ballsFaced: 0,
-                fours: 0,
-                sixes: 0,
-                wickets: 0,
-                ballsBowled: 0,
-                runsConceded: 0,
-                maidens: 0,
-                average: 0,
-                strikeRate: 0,
-                economyRate: 0,
-              };
-              playerMap.set(player.id, playerStat);
-            }
+          ps.runs += player.batting.runs;
+          ps.ballsFaced += player.batting.ballsFaced;
+          ps.fours += player.batting.fours;
+          ps.sixes += player.batting.sixes;
 
-            // Add batting stats
-            playerStat.runs += player.batting.runs;
-            playerStat.ballsFaced += player.batting.ballsFaced;
-            playerStat.fours += player.batting.fours;
-            playerStat.sixes += player.batting.sixes;
-          });
-
-          // Get bowling team players
-          const bowlingTeam = innings.bowlingTeam;
-
-          // Find the tournament team by name instead of ID
-          const tournamentBowlingTeam = tournament.teams.find(
-            (t) => t.name === bowlingTeam.name
-          );
-          if (!tournamentBowlingTeam) {
-            return;
+          if (!incrementedThisMatch.has(k)) {
+            ps.matches += 1;
+            incrementedThisMatch.add(k);
           }
-
-          bowlingTeam.players.forEach((player) => {
-            let playerStat = playerMap.get(player.id);
-            if (!playerStat) {
-              // Create new player stat if it doesn't exist
-              playerStat = {
-                playerId: player.id,
-                playerName: player.name,
-                teamId: tournamentBowlingTeam.id, // Use tournament team ID
-                teamName: tournamentBowlingTeam.name,
-                matches: 0,
-                runs: 0,
-                ballsFaced: 0,
-                fours: 0,
-                sixes: 0,
-                wickets: 0,
-                ballsBowled: 0,
-                runsConceded: 0,
-                maidens: 0,
-                average: 0,
-                strikeRate: 0,
-                economyRate: 0,
-              };
-              playerMap.set(player.id, playerStat);
-            }
-
-            // Add bowling stats
-            playerStat.wickets += player.bowling.wickets;
-            playerStat.ballsBowled += player.bowling.ballsBowled;
-            playerStat.runsConceded += player.bowling.runsConceded;
-            playerStat.maidens += player.bowling.maidens;
-          });
         });
 
-        // Count matches for each player
-        if (match.matchData.teams) {
-          match.matchData.teams.forEach((team) => {
-            // Find tournament team by name
-            const tournamentTeam = tournament.teams.find(
-              (t) => t.name === team.name
-            );
-            if (tournamentTeam) {
-              team.players.forEach((player) => {
-                const playerStat = playerMap.get(player.id);
-                if (playerStat) {
-                  playerStat.matches += 1;
-                }
+        // Bowling aggregation by name
+        bowlingTeam.players.forEach((player) => {
+          const k = keyOf(tBowl.name, player.name);
+          let ps = playerMap.get(k);
+          if (!ps) {
+            ps = {
+              playerId: player.id,
+              playerName: player.name,
+              teamId: tBowl.id,
+              teamName: tBowl.name,
+              matches: 0,
+              runs: 0,
+              ballsFaced: 0,
+              fours: 0,
+              sixes: 0,
+              wickets: 0,
+              ballsBowled: 0,
+              runsConceded: 0,
+              maidens: 0,
+              average: 0,
+              strikeRate: 0,
+              economyRate: 0,
+            };
+            playerMap.set(k, ps);
+          } else {
+            ps.playerName = player.name;
+            ps.playerId = ps.playerId ?? player.id;
+          }
+
+          ps.wickets += player.bowling.wickets;
+          ps.ballsBowled += player.bowling.ballsBowled;
+          ps.runsConceded += player.bowling.runsConceded;
+          ps.maidens += player.bowling.maidens;
+
+          if (!incrementedThisMatch.has(k)) {
+            ps.matches += 1;
+            incrementedThisMatch.add(k);
+          }
+        });
+      });
+
+      // Also count "played" for did-not-bat/bowl players using match.matchData.teams (by name)
+      if (match.matchData.teams) {
+        match.matchData.teams.forEach((team) => {
+          const t = tournament.teams.find((tt) => tt.name === team.name);
+          if (!t) return;
+          (team.players || []).forEach((p: any) => {
+            const pname = typeof p === 'object' && p?.name ? p.name : p?.playerName || p?.player || '';
+            if (!pname) return;
+            const k = keyOf(t.name, pname);
+            if (!playerMap.has(k)) {
+              playerMap.set(k, {
+                playerId: typeof p === 'object' ? p.id : undefined as any,
+                playerName: pname,
+                teamId: t.id,
+                teamName: t.name,
+                matches: 1,
+                runs: 0,
+                ballsFaced: 0,
+                fours: 0,
+                sixes: 0,
+                wickets: 0,
+                ballsBowled: 0,
+                runsConceded: 0,
+                maidens: 0,
+                average: 0,
+                strikeRate: 0,
+                economyRate: 0,
               });
+              incrementedThisMatch.add(k);
+            } else {
+              const ps = playerMap.get(k)!;
+              if (!incrementedThisMatch.has(k)) {
+                ps.matches += 1;
+                incrementedThisMatch.add(k);
+              }
             }
           });
-        }
+        });
       }
     });
 
-    // Calculate averages and rates
+    // Calculate derived rates
     playerMap.forEach((stat) => {
-      if (stat.wickets > 0) {
-        stat.average = stat.runsConceded / stat.wickets;
-      }
-      if (stat.ballsFaced > 0) {
-        stat.strikeRate = (stat.runs / stat.ballsFaced) * 100;
-      }
-      if (stat.ballsBowled > 0) {
-        stat.economyRate = (stat.runsConceded / stat.ballsBowled) * 6;
-      }
+      if (stat.wickets > 0) stat.average = stat.runsConceded / stat.wickets;
+      if (stat.ballsFaced > 0) stat.strikeRate = (stat.runs / stat.ballsFaced) * 100;
+      if (stat.ballsBowled > 0) stat.economyRate = (stat.runsConceded / stat.ballsBowled) * 6;
     });
 
-    const finalStats = Array.from(playerMap.values());
-
-    setPlayerStats(finalStats);
+    setPlayerStats(Array.from(playerMap.values()));
   };
 
   const startMatch = (match: TournamentMatch) => {
@@ -2276,7 +2283,7 @@ export default function TournamentDashboard({
 
     // Create teams with proper structure (ID 0 and 1 as expected by the system)
     const matchTeam1 = {
-      id: 0,
+      id: team1.id, // Use real DB team id for career tracking
       name: team1.name,
       logo: team1.logo, // Pass team logo from tournament team
       players: convertToMatchPlayers(team1.players),
@@ -2284,7 +2291,7 @@ export default function TournamentDashboard({
     };
 
     const matchTeam2 = {
-      id: 1,
+      id: team2.id, // Use real DB team id for career tracking
       name: team2.name,
       logo: team2.logo, // Pass team logo from tournament team
       players: convertToMatchPlayers(team2.players),
@@ -2419,7 +2426,7 @@ export default function TournamentDashboard({
 
     // Create teams with proper structure (ID 0 and 1 as expected by the system)
     const matchTeam1 = {
-      id: 0,
+      id: team1.id, // Use real DB team id for career tracking
       name: team1.name,
       logo: team1.logo, // Pass team logo from tournament team
       players: convertToMatchPlayers(team1.players),
@@ -2427,7 +2434,7 @@ export default function TournamentDashboard({
     };
 
     const matchTeam2 = {
-      id: 1,
+      id: team2.id, // Use real DB team id for career tracking
       name: team2.name,
       logo: team2.logo, // Pass team logo from tournament team
       players: convertToMatchPlayers(team2.players),
