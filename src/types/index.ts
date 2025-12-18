@@ -510,3 +510,50 @@ export interface TeamComparisonData {
   timeframe: string;
   data: TeamAnalytics[];
 }
+
+export const AuctionPlayerSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+  rating: z.number(),
+  role: z.nativeEnum(PlayerRole),
+  bowlingStyle: z.nativeEnum(BowlingStyle).optional(),
+  basePrice: z.number(),
+  batting: z.object({
+    runs: z.number(),
+    ballsFaced: z.number(),
+    fours: z.number(),
+    sixes: z.number(),
+    strikeRate: z.number(),
+  }),
+  bowling: z.object({
+    ballsBowled: z.number(),
+    runsConceded: z.number(),
+    maidens: z.number(),
+    wickets: z.number(),
+    economyRate: z.number(),
+  }),
+});
+
+export const AuctionTeamSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+  purse: z.number(),
+  players: z.array(z.number()),
+  maxPlayers: z.number(),
+  minPlayers: z.number(),
+});
+
+export const AuctionBidStrategyInputSchema = z.object({
+  player: AuctionPlayerSchema.describe("The player currently up for auction."),
+  team: AuctionTeamSchema.describe("The team that is considering bidding."),
+  currentBid: z.number().describe("The current highest bid for the player."),
+  currentBidder: z.string().nullable().describe("The name of the team with the current highest bid."),
+});
+export type AuctionBidStrategyInput = z.infer<typeof AuctionBidStrategyInputSchema>;
+
+export const AuctionBidStrategyOutputSchema = z.object({
+  decision: z.enum(['BID', 'PASS']).describe("The decision whether to bid or pass."),
+  bidAmount: z.number().optional().describe("The amount to bid if the decision is to bid."),
+  reasoning: z.string().optional().describe("An explanation of the AI's decision."),
+});
+export type AuctionBidStrategyOutput = z.infer<typeof AuctionBidStrategyOutputSchema>;
