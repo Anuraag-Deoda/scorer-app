@@ -271,7 +271,7 @@ class ImageGenerationService {
   generateQueue: Map<string, Promise<any>>;
 
   constructor() {
-    this.apiKey = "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";
+    this.apiKey = "";
     this.baseUrl = "https://api.openai.com/v1/images/generations";
     this.generateQueue = new Map();
   }
@@ -5629,19 +5629,24 @@ export default function TournamentDashboard({
               </CardHeader>
               <CardContent>
                 <TournamentAuction
-                  teams={tournament.teams.map((team) => ({
-                    id: team.id,
-                    name: team.name,
-                    logo: team.logo,
-                    purse: 150, // Starting purse for each team
-                    initialPurse: 150,
-                    players: team.players,
-                    maxPlayers: 15,
-                    minPlayers: 13,
-                    // carry over pre-retentions from tournament for exclusion in auction
-                    captainId: team.captainId,
-                    retainedPlayerIds: team.retainedPlayerIds,
-                  }))}
+                  tournamentId={tournament.id}
+                  teams={tournament.teams.map((team) => {
+                    // Get auction purse from tournament or default to 150
+                    const defaultPurse = 150; // This should come from tournament.auctionPurse if available
+                    return {
+                      id: team.id,
+                      name: team.name,
+                      logo: team.logo,
+                      purse: defaultPurse, // Will be loaded from API if available
+                      initialPurse: defaultPurse,
+                      players: Array.isArray(team.players) ? team.players.map((p: any) => typeof p === 'object' ? p.id : p) : team.players,
+                      maxPlayers: 15,
+                      minPlayers: 13,
+                      // carry over pre-retentions from tournament for exclusion in auction
+                      captainId: team.captainId,
+                      retainedPlayerIds: team.retainedPlayerIds,
+                    };
+                  })}
                   onAuctionComplete={(updatedTeams) => {
                     // Update tournament with auction results
                     const updatedTournament = {
