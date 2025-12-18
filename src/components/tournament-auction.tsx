@@ -14,7 +14,8 @@ import { useToast } from '@/hooks/use-toast';
 import { DEFAULT_PLAYERS } from '@/data/default-players';
 import { PlayerRole, BowlingStyle, PlayerStats } from '@/types';
 
-import { Trophy, Users, Coins, Gavel, Target, TrendingUp, Award, Clock, XCircle, CheckCircle, Timer, AlertCircle, Play, Pause, SkipForward } from 'lucide-react';
+import { Trophy, Users, Coins, Gavel, Target, TrendingUp, Award, Clock, XCircle, CheckCircle, Timer, AlertCircle, Play, Pause, SkipForward, Bot } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
 
 interface AuctionPlayer {
   id: number;
@@ -57,15 +58,15 @@ interface AuctionTeam {
   purse: number;
   initialPurse: number;
   players: number[];
-  maxPlayers: 15; // Changed to 15 as per user request
-  minPlayers: 13; // Added minimum players
-  // Pre-retentions (excluded from auction pool)
+  maxPlayers: 15;
+  minPlayers: 13;
+  isAI?: boolean;
   captainId?: number;
   retainedPlayerIds?: number[];
 }
 
 interface TournamentAuctionProps {
-  teams: AuctionTeam[];
+  teams: Omit<AuctionTeam, 'isAI'>[];
   onAuctionComplete: (teams: AuctionTeam[]) => void;
   onBack: () => void;
   tournamentPlayerStats?: PlayerStats[]; // Add tournament player stats
@@ -80,7 +81,7 @@ export default function TournamentAuction({ teams, onAuctionComplete, onBack, to
   const [availablePlayers, setAvailablePlayers] = useState<AuctionPlayer[]>([]);
   const [currentPlayerIndex, setCurrentPlayerIndex] = useState(0);
   const [currentBid, setCurrentBid] = useState(0);
-  const [auctionTeams, setAuctionTeams] = useState<AuctionTeam[]>(teams.map(team => ({ ...team, maxPlayers: 15, minPlayers: 13 })));
+  const [auctionTeams, setAuctionTeams] = useState<AuctionTeam[]>(teams.map(team => ({ ...team, maxPlayers: 15, minPlayers: 13, isAI: false })));
   const [showBidDialog, setShowBidDialog] = useState(false);
   const [selectedTeamId, setSelectedTeamId] = useState<number | null>(null);
   const [auctionHistory, setAuctionHistory] = useState<Array<{
@@ -305,6 +306,62 @@ export default function TournamentAuction({ teams, onAuctionComplete, onBack, to
     }
   }, [auctionTeams, isAuctionActive]);
 
+  useEffect(() => {
+    if (isAuctionActive && !isPaused && currentPlayer) {
+      const aiTeams = auctionTeams.filter(team => team.isAI);
+      aiTeams.forEach(team => {
+        // Add a random delay to make AI bidding feel more natural
+        setTimeout(() => {
+          handleAIBid(team.id);
+        }, Math.random() * 3000 + 1000); // Random delay between 1-4 seconds
+      });
+    }
+  }, [isAuctionActive, isPaused, currentPlayer?.id, currentPlayer?.currentBid]);
+
+  const handleAIBid = async (teamId: number) => {
+    const team = getTeamById(teamId);
+    if (!team || !currentPlayer) return;
+
+    if (team.players.length >= team.maxPlayers || team.purse <= currentPlayer.currentBid) {
+      return; // Skip bidding if team is full or can't afford
+    }
+
+    try {
+      const response = await fetch('/api/auction-bid', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          player: currentPlayer,
+          team: {
+            ...team,
+            players: team.players,
+          },
+          currentBid: currentPlayer.currentBid,
+          currentBidder: currentPlayer.currentBidder,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to get AI bid decision');
+      }
+
+      const result = await response.json();
+
+      if (result.decision === 'BID' && result.bidAmount) {
+        handleBid(team.id, result.bidAmount, true); // Pass true for isAI
+      }
+    } catch (error) {
+      console.error('Error getting AI bid:', error);
+      toast({
+        variant: 'destructive',
+        title: 'AI Error',
+        description: 'Could not get bid from AI.',
+      });
+    }
+  };
+
   const getTeamById = (teamId: number) => auctionTeams.find(team => team.id === teamId);
   const getTeamByName = (teamName: string) => auctionTeams.find(team => team.name === teamName);
 
@@ -325,7 +382,7 @@ export default function TournamentAuction({ teams, onAuctionComplete, onBack, to
     toast({ title: "Auction Resumed", description: "The auction continues!" });
   };
 
-  const handleBid = (teamId: number, bidAmount: number) => {
+  const handleBid = (teamId: number, bidAmount: number, isAI: boolean = false) => {
     if (!currentPlayer) return;
 
     const team = getTeamById(teamId);
@@ -361,7 +418,10 @@ export default function TournamentAuction({ teams, onAuctionComplete, onBack, to
     setTimeRemaining(BID_TIMEOUT);
     setBidCount(currentPlayer.bidCount + 1);
 
-    toast({ title: "Bid Placed!", description: `${team.name} bid ₹${bidAmount} for ${currentPlayer.name}` });
+    toast({
+      title: "Bid Placed!",
+      description: `${isAI ? '🤖 ' : ''}${team.name} bid ₹${bidAmount} for ${currentPlayer.name}`
+    });
   };
 
   const handleTimeoutSell = () => {
@@ -1071,10 +1131,11 @@ export default function TournamentAuction({ teams, onAuctionComplete, onBack, to
                     <div className="flex items-center gap-2">
                       {team.logo && <img src={team.logo} alt={team.name} className="w-6 h-6 rounded-full" />}
                       <span className="font-medium">{team.name}</span>
+                      {team.isAI && <Bot className="w-4 h-4 text-blue-500" />}
                     </div>
-                                         <Badge variant={
-                       team.players.length >= team.maxPlayers ? "destructive" : 
-                       team.players.length >= team.minPlayers ? "default" : "secondary"
+                    <Badge variant={
+                      team.players.length >= team.maxPlayers ? "destructive" :
+                      team.players.length >= team.minPlayers ? "default" : "secondary"
                      }>
                        {team.players.length}/{team.maxPlayers}
                      </Badge>
@@ -1096,8 +1157,22 @@ export default function TournamentAuction({ teams, onAuctionComplete, onBack, to
                            'Complete'
                        }
                      </div>
-                                         {isAuctionActive && (
-                       <div className="flex gap-1">
+                      <div className="flex items-center space-x-2 mt-2">
+                        <Switch
+                          id={`ai-switch-${team.id}`}
+                          checked={team.isAI}
+                          onCheckedChange={(checked) => {
+                            setAuctionTeams(prev =>
+                              prev.map(t =>
+                                t.id === team.id ? { ...t, isAI: checked } : t
+                              )
+                            );
+                          }}
+                        />
+                        <Label htmlFor={`ai-switch-${team.id}`} className="text-xs">Enable AI</Label>
+                      </div>
+                      {isAuctionActive && !team.isAI && (
+                        <div className="flex gap-1 mt-2">
                          <Button
                            size="sm"
                            onClick={() => quickBid(team.id)}
